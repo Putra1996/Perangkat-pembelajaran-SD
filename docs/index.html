@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perangkat Pembelajaran Terisi — SD (GitHub Pages)</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#eef2f7;color:#17324f}
+  header{background:linear-gradient(135deg,#1F4E79,#2E75B6);color:#fff;padding:26px 16px 20px;text-align:center}
+  header h1{margin:0 0 6px;font-size:26px} header p{margin:0;opacity:.92}
+  main{max-width:920px;margin:18px auto 40px;padding:0 14px}
+  .card{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(23,50,79,.10);padding:18px 20px;margin-bottom:16px}
+  .card h2{margin:2px 0 4px;font-size:19px;color:#1F4E79} .card .sub{margin:0 0 14px;color:#5b7186;font-size:13.5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#2a475f}
+  input[type=text],input[type=file]{width:100%;padding:10px 11px;border:1.5px solid #bfd0dd;border-radius:8px;font-size:14.5px;background:#fbfdff}
+  input:focus{outline:2px solid #2E75B6;border-color:#2E75B6}
+  .hint{font-size:12px;color:#71879b;margin-top:4px}
+  .thumbs{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+  .thumb{text-align:center;font-size:12px;color:#5b7186}
+  .thumb img{max-height:74px;max-width:170px;border:1px dashed #b9c9d8;border-radius:8px;background:#fff;padding:4px;display:none}
+  .quick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+  button{cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font-size:14px;background:#e3edf7;color:#1F4E79;font-weight:600}
+  button:hover{background:#cfdff1}
+  details{border:1px solid #d7e3ee;border-radius:10px;margin-bottom:10px;background:#fbfdff}
+  summary{cursor:pointer;padding:11px 14px;font-weight:700;color:#1F4E79;font-size:15px}
+  .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;padding:4px 16px 14px}
+  .items label{font-weight:500;display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
+  .items input{width:17px;height:17px;accent-color:#2E75B6}
+  .aksi{text-align:center} #btnBuat{background:#2E75B6;color:#fff;font-size:17px;padding:14px 30px;border-radius:10px;width:100%}
+  #btnBuat:disabled{background:#9db8cf;cursor:wait}
+  #status{margin-top:12px;font-size:14.5px;min-height:22px}
+  .err{color:#b3261e} .ok{color:#137333}
+  footer{text-align:center;color:#71879b;font-size:12.5px;padding:0 16px 26px}
+</style></head><body>
+<header><h1>Perangkat Pembelajaran Terisi (.docx)</h1>
+<p>Isi data guru &amp; sekolah sekali — lalu pilih perangkatnya (PJOK, PAI, Guru Kelas 1–6, dan lainnya) dan unduh.</p></header>
+<main>
+<form id="form">
+  <section class="card"><h2>1 · Data Sekolah &amp; Guru</h2>
+    <p class="sub">Nama sekolah lengkap di sini yang akan tercetak di cover, identitas, dan kop/header setiap dokumen. Data teks tersimpan hanya di browser Anda (localStorage) agar tidak perlu mengetik ulang.</p>
+    <div class="grid">
+      <div><label>Nama sekolah lengkap *</label><input type="text" id="nama_sekolah" placeholder="mis. SD Negeri Klumprit" required></div>
+      <div><label>Alamat sekolah lengkap</label><input type="text" id="alamat_sekolah" placeholder="mis. Jl. Raya Klumprit, Nusawungu, Cilacap"></div>
+      <div><label>Nama lengkap guru *</label><input type="text" id="nama_guru" placeholder="mis. Budi Santoso, S.Pd." required></div>
+      <div><label>NIP guru</label><input type="text" id="nip_guru"></div>
+      <div><label>Nama kepala sekolah</label><input type="text" id="nama_kepala_sekolah"></div>
+      <div><label>NIP kepala sekolah</label><input type="text" id="nip_kepala_sekolah"></div>
+      <div><label>Kota tanda tangan</label><input type="text" id="kota_tanda_tangan" placeholder="mis. Cilacap"></div>
+      <div><label>Tanggal tanda tangan</label><input type="text" id="tanggal_tanda_tangan" placeholder="mis. 15 Juli 2026"></div>
+    </div>
+  </section>
+
+  <section class="card"><h2>2 · Tanda Tangan &amp; Cap Sekolah</h2>
+    <p class="sub">Unggah gambar PNG/JPG (hasil scan/foto di kertas putih paling baik). Gambar tampil di halaman pengesahan dokumen.</p>
+    <div class="grid">
+      <div><label>Tanda tangan guru</label><input type="file" id="ttd_guru" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></div>
+      <div><label>Cap sekolah</label><input type="file" id="cap_sekolah" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></div>
+      <div><label>Tanda tangan kepala sekolah</label><input type="file" id="ttd_kepala" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></div>
+    </div>
+    <div class="thumbs">
+      <div class="thumb"><span>TTD Guru</span><br><img id="pv_ttd_guru"></div>
+      <div class="thumb"><span>Cap Sekolah</span><br><img id="pv_cap_sekolah"></div>
+      <div class="thumb"><span>TTD Kepala</span><br><img id="pv_ttd_kepala"></div>
+    </div>
+  </section>
+
+  <section class="card"><h2>3 · Pilih Perangkat</h2>
+    <p class="sub">Centang dokumen yang ingin dibuat. <span id="hitung"></span></p>
+    <div class="quick">
+      <button type="button" data-pilih="pjok">Semua PJOK</button>
+      <button type="button" data-pilih="pai">Semua PAI</button>
+      <button type="button" data-pilih="gurukelas">Semua Guru Kelas 1–6</button>
+      <button type="button" data-pilih="semua">Centang Semua (<span id="total"></span>)</button>
+      <button type="button" data-pilih="bersih">Bersihkan</button>
+    </div>
+    <div id="katalog"></div>
+  </section>
+
+  <section class="card aksi">
+    <button id="btnBuat" type="submit">Buat &amp; Unduh Perangkat (.zip)</button>
+    <div id="status"></div>
+    <div class="hint">Pembuatan dokumen dilakukan langsung di browser Anda dari templat perangkat di repo ini — data dan gambar tidak dikirim ke server mana pun. Untuk banyak dokumen bisa memakan waktu beberapa puluh detik.</div>
+  </section>
+</form>
+</main>
+<footer>Versi statis GitHub Pages dari generator perangkat pembelajaran SD. Templat .docx diambil dari folder output/ repo ini; pengisian data dan pembuatan ZIP terjadi sepenuhnya di browser.</footer>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="catalog.js"></script>
+<script src="app.js"></script>
+</body></html>

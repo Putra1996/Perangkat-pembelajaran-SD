@@ -98,6 +98,10 @@ python3 build_guru.py && python3 build_all.py   # bangun ulang -> semua dokumen 
 
 ### Lewat Web (isi sekali, pilih perangkat, unduh ZIP)
 
+**Online (gratis, tanpa install):** <https://putra1996.github.io/Perangkat-pembelajaran-SD/> — versi statis GitHub Pages (`docs/`). Formnya sama, tetapi pembuatan dokumen dilakukan langsung di browser (JavaScript): templat `.docx` diambil dari folder `output/` repo ini, lalu diisi dan dibuat ZIP-nya di perangkat pengguna. Data dan gambar tidak dikirim ke mana pun; data teks hanya tersimpan di localStorage browser.
+
+Versi lokal (Python, untuk yang ingin membangun dokumen dari generator):
+
 ```bash
 cd generator
 python3 web_app.py    # lalu buka http://127.0.0.1:8765 di browser
