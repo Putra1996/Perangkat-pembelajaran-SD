@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Satu sumber daftar siswa per kelas untuk semua perangkat pembelajaran.
 
-Daftar siswa diimpor SEKALI (CSV/teks melalui impor_siswa.py, atau melalui
-kolom Data Siswa pada web lokal/situs), disimpan di data_siswa.json
+Daftar siswa diimpor SEKALI (berkas .xlsx dari template_siswa.xlsx,
+CSV/teks melalui impor_siswa.py, atau melalui kolom Data Siswa pada web
+lokal/situs), disimpan di data_siswa.json
 (file lokal — sengaja di-gitignore karena memuat data pribadi peserta
 didik), lalu builder mengisinya ke dokumen secara otomatis:
 
@@ -22,6 +23,8 @@ import io
 import json
 import os
 import re
+import zipfile
+import xml.etree.ElementTree as ET
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(DIR, "data_siswa.json")
@@ -29,15 +32,6 @@ CONFIG_PATH = os.path.join(DIR, "data_siswa.json")
 MAKS_SISWA = 1000
 MAKS_NAMA = 200
 
-# Isi template_siswa.csv (juga ditawarkan sebagai unduhan dari web lokal
-# dan situs): baris contoh FIKTIF yang wajib diganti/dihapus pengguna
-# sebelum impor. Kolom: nama,nis,jk (nis & jk boleh dikosongkan).
-ISI_TEMPLATE_SISWA = (
-    "nama,nis,jk\n"
-    "Contoh Siswa Satu,1001,L\n"
-    "Contoh Siswa Dua,1002,P\n"
-    "Contoh Siswa Tiga,1003,L\n"
-)
 
 
 def label_siswa(s):
@@ -108,21 +102,12 @@ def simpan_siswa(daftar, path=None):
     return p
 
 
-def urai_csv(teks):
-    """Uraikan teks CSV/daftar nama menjadi daftar siswa ternormalkan.
+def _siswa_dari_baris(rows):
+    """Ubah baris-baris sel (dari CSV atau XLSX) menjadi daftar siswa.
 
-    Format yang diterima:
-    - Satu nama per baris (baris tanpa koma), atau
-    - CSV dengan kolom nama[,nis[,jk]] (dengan atau tanpa baris header;
-      nama header dikenali case-insensitive: nama/nis/jk dan variasinya).
-    BOM, CRLF, tanda kutip CSV, baris kosong, dan spasi berlebih ditangani.
-    """
-    if teks is None:
-        return []
-    teks = str(teks).lstrip("\ufeff")
-    if not teks.strip():
-        return []
-    rows = list(csv.reader(io.StringIO(teks)))
+    Baris pertama berisi sel dipakai untuk mengenali header secara
+    case-insensitive (nama/nis/jk dan variasinya); bila tak ada header,
+    kolom dibaca sebagai nama,nis,jk berurutan."""
     kolom = {"nama": 0, "nis": 1, "jk": 2}
     idx_header = None
     for i, r in enumerate(rows):
@@ -154,3 +139,104 @@ def urai_csv(teks):
             continue
         hasil.append({"nama": nama, "nis": ambil("nis"), "jk": ambil("jk")})
     return validasi_siswa(hasil)
+
+
+def urai_csv(teks):
+    """Uraikan teks CSV/daftar nama menjadi daftar siswa ternormalkan.
+
+    Format yang diterima:
+    - Satu nama per baris (baris tanpa koma), atau
+    - CSV dengan kolom nama[,nis[,jk]] (dengan atau tanpa baris header;
+      nama header dikenali case-insensitive: nama/nis/jk dan variasinya).
+    BOM, CRLF, tanda kutip CSV, baris kosong, dan spasi berlebih ditangani.
+    """
+    if teks is None:
+        return []
+    teks = str(teks).lstrip("\ufeff")
+    if not teks.strip():
+        return []
+    rows = list(csv.reader(io.StringIO(teks)))
+    return _siswa_dari_baris(rows)
+
+
+_NS_MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+_NS_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+
+def _indeks_kolom(ref):
+    """Referensi sel 'B12' -> indeks kolom 0-based (B=1)."""
+    huruf = re.match(r"[A-Z]+", ref or "")
+    if not huruf:
+        return 0
+    n = 0
+    for ch in huruf.group(0):
+        n = n * 26 + (ord(ch) - 64)
+    return n - 1
+
+
+def _angka_normal(teks):
+    """'12345.0' dari sel numerik Excel -> '12345'; teks lain utuh."""
+    s = str(teks or "").strip()
+    try:
+        f = float(s)
+    except ValueError:
+        return s
+    return str(int(f)) if f == int(f) else s
+
+
+def urai_xlsx(data):
+    """Uraikan berkas .xlsx (bytes) menjadi daftar siswa ternormalkan.
+
+    Membaca lembar pertama: header dikenali sama seperti CSV (kolom
+    ekstra seperti 'No' di template diabaikan), sel shared-string,
+    inline-string, dan numerik didukung. Data kosong/rusak -> []."""
+    try:
+        if not data:
+            return []
+        z = zipfile.ZipFile(io.BytesIO(data))
+        nama_berkas = set(z.namelist())
+        ns = {"m": _NS_MAIN, "r": _NS_REL}
+        teks_bersama = []
+        if "xl/sharedStrings.xml" in nama_berkas:
+            root_ss = ET.fromstring(z.read("xl/sharedStrings.xml"))
+            for si in root_ss.findall("m:si", ns):
+                teks_bersama.append("".join(t.text or "" for t in si.iter(f"{{{_NS_MAIN}}}t")))
+        wb = ET.fromstring(z.read("xl/workbook.xml"))
+        sheet = wb.find(".//m:sheet", ns)
+        if sheet is None:
+            return []
+        rid = sheet.get(f"{{{_NS_REL}}}id")
+        rels = ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))
+        target = None
+        for rel in rels:
+            if rel.get("Id") == rid:
+                target = rel.get("Target", "")
+                break
+        if not target:
+            return []
+        t_norm = target.lstrip("/")
+        path_sheet = t_norm if t_norm.startswith("xl/") else "xl/" + t_norm
+        root = ET.fromstring(z.read(path_sheet))
+        per_baris = {}
+        for row in root.iter(f"{{{_NS_MAIN}}}row"):
+            cells = {}
+            for c in row.findall(f"{{{_NS_MAIN}}}c"):
+                j = _indeks_kolom(c.get("r", ""))
+                t = c.get("t", "")
+                if t == "s":
+                    v = c.find(f"{{{_NS_MAIN}}}v")
+                    try:
+                        val = teks_bersama[int(v.text)] if v is not None else ""
+                    except (ValueError, IndexError):
+                        val = ""
+                elif t == "inlineStr":
+                    val = "".join(tt.text or "" for tt in c.iter(f"{{{_NS_MAIN}}}t"))
+                else:
+                    v = c.find(f"{{{_NS_MAIN}}}v")
+                    val = _angka_normal(v.text if v is not None else "")
+                cells[j] = val
+            if cells:
+                per_baris[len(per_baris)] = [cells.get(k, "") for k in range(max(cells) + 1)]
+        return _siswa_dari_baris(list(per_baris.values()))
+    except Exception:
+        return []

@@ -127,15 +127,17 @@ python3 build_guru.py && python3 build_all.py   # bangun ulang -> semua dokumen 
 Daftar siswa kelas diimpor sekali, lalu nama-nama siswa otomatis masuk ke
 semua dokumen yang dibuat — tidak perlu mengedit satu-satu:
 
-- **Template CSV:** berkas `generator/template_siswa.csv` berisi header
-  `nama,nis,jk` dan tiga baris contoh fiktif — salin berkasnya, ganti
-  baris contoh dengan data nyata di Excel/Sheets (nis dan jk boleh
-  dikosongkan), lalu impor. Template yang sama juga dapat diunduh dari
-  tombol **Unduh Template Siswa** pada web lokal dan situs online.
-- **Lokal (generator):** simpan daftar sebagai CSV
-  (`nama,nis,jk` — nis dan jk opsional; baris header boleh ada; satu nama
-  per baris juga diterima), lalu jalankan
-  `python3 impor_siswa.py daftar_siswa.csv`. Hasilnya tersimpan di
+- **Template XLSX:** berkas `generator/template_siswa.xlsx` berisi kolom
+  No | Nama | NIS | JK dan 50 baris kosong yang sudah terformat (garis
+  tepi, nomor urut, kolom NIS format teks, dropdown L/P pada JK) — isi
+  langsung di Excel/Sheets (lewati baris yang tidak dipakai), lalu impor
+  berkas `.xlsx` yang sama. Template yang sama juga dapat diunduh dari
+  tombol **Unduh Template Siswa (.xlsx)** pada web lokal dan situs
+  online. Impor CSV/teks (`nama,nis,jk`) tetap diterima.
+- **Lokal (generator):** isi template `.xlsx` (atau simpan daftar sebagai
+  CSV `nama,nis,jk` — nis dan jk opsional; baris header boleh ada; satu
+  nama per baris juga diterima), lalu jalankan
+  `python3 impor_siswa.py template_siswa.xlsx` (atau berkas CSV-nya). Hasilnya tersimpan di
   `generator/data_siswa.json` (**sengaja di-gitignore** karena data
   pribadi peserta didik) dan dipakai setiap `build_all.py`/`build_guru.py`.
 - **Web lokal & situs online:** gunakan kolom **Data Siswa** pada formulir
