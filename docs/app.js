@@ -1,0 +1,375 @@
+/* Pengisi .docx sisi-browser untuk GitHub Pages (statis, tanpa server).
+ * Mengambil berkas templat .docx dari folder output/ repo, mengganti
+ * placeholder [ISI DATA: ...], lalu menambahkan halaman pengesahan
+ * berisi tanda tangan guru/kepala sekolah dan cap sekolah.
+ * Semua proses terjadi di browser pengguna; tidak ada data yang dikirim
+ * ke server mana pun. */
+(function (global) {
+  "use strict";
+
+  var EMU_PER_CM = 360000;
+  var JUDUL_TTD = "HALAMAN PENGESAHAN DAN TANDA TANGAN";
+
+  function escXml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  }
+
+  function isiTeksXml(xml, data) {
+    var reps = [
+      [/\[ISI DATA: Nama Lengkap Guru[^\]]*\]/g, data.nama_guru],
+      [/\[ISI DATA: Nama Lengkap\]/g, data.nama_guru],
+      [/\[ISI DATA: Nama Sekolah \/ SD Negeri \.\.\.\]/g, data.nama_sekolah],
+      [/SD \[ISI DATA: Nama Sekolah\]/g, data.nama_sekolah],
+      [/\[ISI DATA: Nama Sekolah\]/g, data.nama_sekolah],
+      [/\[ISI DATA: Alamat Lengkap Sekolah\]/g, data.alamat_sekolah],
+      [/\[ISI DATA: NIP Guru\]/g, data.nip_guru],
+      [/\[ISI DATA: NIP\]/g, data.nip_guru]
+    ];
+    var out = xml;
+    reps.forEach(function (pair) {
+      if (pair[1]) out = out.replace(pair[0], function () { return escXml(pair[1]); });
+    });
+    if (data.nama_sekolah) {
+      out = out.replace(/>SATUAN PENDIDIKAN DASAR</g, function () {
+        return ">" + escXml(String(data.nama_sekolah).toUpperCase()) + "<";
+      });
+    }
+    return out;
+  }
+
+  function rPr(opts) {
+    opts = opts || {};
+    var s = "<w:rPr>";
+    if (opts.bold) s += "<w:b/>";
+    if (opts.italic) s += "<w:i/>";
+    s += '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman"/>';
+    if (opts.size) s += '<w:sz w:val="' + opts.size + '"/><w:szCs w:val="' + opts.size + '"/>';
+    return s + "</w:rPr>";
+  }
+
+  function para(segs, opts) {
+    opts = opts || {};
+    var pPr = "";
+    if (opts.style || opts.align) {
+      pPr = "<w:pPr>";
+      if (opts.style) pPr += '<w:pStyle w:val="' + opts.style + '"/>';
+      if (opts.align) pPr += '<w:jc w:val="' + opts.align + '"/>';
+      pPr += "</w:pPr>";
+    }
+    var runs = "";
+    (segs || []).forEach(function (seg) {
+      if (seg.br) { runs += "<w:r><w:br/></w:r>"; return; }
+      runs += "<w:r>" + rPr(seg) + '<w:t xml:space="preserve">' + escXml(seg.t) + "</w:t></w:r>";
+    });
+    return "<w:p>" + pPr + runs + "</w:p>";
+  }
+
+  function drawingXml(rid, nama, wPx, hPx, lebarCm, docPrId) {
+    var cx = Math.round(lebarCm * EMU_PER_CM);
+    var cy = Math.max(1, Math.round(cx * (hPx / Math.max(wPx, 1))));
+    return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
+      '<wp:extent cx="' + cx + '" cy="' + cy + '"/>' +
+      '<wp:effectExtent l="0" t="0" r="0" b="0"/>' +
+      '<wp:docPr id="' + docPrId + '" name="' + escXml(nama) + '"/>' +
+      '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
+      '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+      '<pic:pic><pic:nvPicPr><pic:cNvPr id="' + (docPrId + 500) + '" name="' + escXml(nama) + '"/>' +
+      '<pic:cNvPicPr/></pic:nvPicPr>' +
+      '<pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+      '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm>' +
+      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>' +
+      '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+  }
+
+  function selXml(inner, shade) {
+    var tcPr = '<w:tcPr><w:tcW w:w="4536" w:type="dxa"/>';
+    if (shade) tcPr += '<w:shd w:val="clear" w:color="auto" w:fill="' + shade + '"/>';
+    tcPr += "</w:tcPr>";
+    return "<w:tc>" + tcPr + inner + "</w:tc>";
+  }
+
+  function bangunHalamanTTD(data, selGambar) {
+    /* selGambar: daftar entri {rid, nama, w, h, lebarCm, docPrId, kosongText} per sel */
+    var x = "";
+    x += "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>";
+    x += para([{ t: JUDUL_TTD }], { style: "Heading1" });
+    var kota = (data.kota_tanda_tangan || "").trim();
+    var tanggal = (data.tanggal_tanda_tangan || "").trim();
+    if (kota || tanggal) {
+      x += para([{ t: [kota, tanggal].filter(Boolean).join(", "), size: 20 }], { align: "right" });
+    }
+    x += para([{ t: "Perangkat pembelajaran ini disahkan dan ditandatangani oleh kepala sekolah dan guru pengampu. Gambar tanda tangan dan cap sekolah diimpor melalui halaman web pengisian data dan dapat diganti sewaktu-waktu.", italic: true, size: 18 }]);
+    var borders = "<w:tblBorders>" +
+      ["top", "left", "bottom", "right", "insideH", "insideV"].map(function (s) {
+        return '<w:' + s + ' w:val="single" w:sz="4" w:space="0" w:color="548235"/>';
+      }).join("") + "</w:tblBorders>";
+    var barisJudul = "<w:tr>" +
+      selXml(para([{ t: "Mengetahui,", bold: true, size: 20 }, { br: true }, { t: "Kepala Sekolah", bold: true, size: 20 }], { align: "center" }), "D9E1F2") +
+      selXml(para([{ t: "Guru Pengampu", bold: true, size: 20 }], { align: "center" }), "D9E1F2") +
+      "</w:tr>";
+    function selGambarXml(entri) {
+      var dalam = "";
+      entri.forEach(function (e) {
+        if (e.rid) dalam += "<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr>" +
+          drawingXml(e.rid, e.nama, e.w, e.h, e.lebarCm, e.docPrId) + "</w:p>";
+        else dalam += para([{ t: e.kosongText, italic: true, size: 18 }], { align: "center" });
+      });
+      return selXml(dalam || para([{ t: "", size: 20 }]));
+    }
+    var barisGambar = "<w:tr>" + selGambarXml(selGambar.kepala) + selGambarXml(selGambar.guru) + "</w:tr>";
+    function selNama(nama, nip, kosong) {
+      var dalam = para([{ t: nama || kosong, bold: true, size: 20 }], { align: "center" });
+      if (nip) dalam += para([{ t: "NIP. " + nip, size: 20 }], { align: "center" });
+      return selXml(dalam);
+    }
+    var barisNama = "<w:tr>" +
+      selNama((data.nama_kepala_sekolah || "").trim(), (data.nip_kepala_sekolah || "").trim(), "[ISI DATA: Nama Kepala Sekolah]") +
+      selNama((data.nama_guru || "").trim(), (data.nip_guru || "").trim(), "[ISI DATA: Nama Guru]") +
+      "</w:tr>";
+    x += "<w:tbl><w:tblPr><w:tblW w:w=\"9072\" w:type=\"dxa\"/>" + borders +
+      "<w:tblLook w:val=\"04A0\" w:firstRow=\"1\" w:noHBand=\"1\"/></w:tblPr>" +
+      "<w:tblGrid><w:gridCol w:w=\"4536\"/><w:gridCol w:w=\"4536\"/></w:tblGrid>" +
+      barisJudul + barisGambar + barisNama + "</w:tbl>";
+    x += para([{ t: "Catatan: halaman ini dibuat otomatis dari data yang diisi pada halaman web. Untuk mengubah nama, NIP, tanda tangan, atau cap, isi ulang formulir lalu buat kembali dokumennya.", italic: true, size: 18 }]);
+    return x;
+  }
+
+  function pastikanNamespace(xml) {
+    var kebutuhan = [
+      ["wp", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"],
+      ["a", "http://schemas.openxmlformats.org/drawingml/2006/main"],
+      ["pic", "http://schemas.openxmlformats.org/drawingml/2006/picture"]
+    ];
+    var mulai = xml.indexOf("<w:document");
+    if (mulai < 0) return xml;
+    var akhirTag = xml.indexOf(">", mulai);
+    var tag = xml.slice(mulai, akhirTag);
+    var tambahan = "";
+    kebutuhan.forEach(function (pair) {
+      if (tag.indexOf("xmlns:" + pair[0] + "=") < 0) {
+        tambahan += ' xmlns:' + pair[0] + '="' + pair[1] + '"';
+      }
+    });
+    if (!tambahan) return xml;
+    return xml.slice(0, akhirTag) + tambahan + xml.slice(akhirTag);
+  }
+
+  /* imgs: { ttd_guru?: {buf, ext, w, h}, ttd_kepala?: {...}, cap_sekolah?: {...} } */
+  async function buatDocxTerisi(bufTemplate, data, imgs) {
+    if (!global.JSZip) throw new Error("Pustaka ZIP dokumen belum termuat.");
+    var zip = await new global.JSZip().loadAsync(bufTemplate);
+
+    // 1) Ganti placeholder teks di document/header/footer
+    var namaFileXml = Object.keys(zip.files).filter(function (n) {
+      return /^word\/(document|header\d*|footer\d*)\.xml$/.test(n);
+    });
+    for (var i0 = 0; i0 < namaFileXml.length; i0++) {
+      var xml0 = await zip.file(namaFileXml[i0]).async("string");
+      zip.file(namaFileXml[i0], isiTeksXml(xml0, data));
+    }
+
+    // 2) Halaman pengesahan + gambar (bila belum ada)
+    var docXml = await zip.file("word/document.xml").async("string");
+    var adaGambar = imgs && (imgs.ttd_guru || imgs.ttd_kepala || imgs.cap_sekolah);
+    if (docXml.indexOf(JUDUL_TTD) < 0 && (adaGambar || data.nama_guru || data.nama_kepala_sekolah)) {
+      var rels = await zip.file("word/_rels/document.xml.rels").async("string");
+      var ids = (rels.match(/Id="rId(\d+)"/g) || []).map(function (s) {
+        return parseInt(s.replace(/\D/g, ""), 10);
+      });
+      var ridBerikut = (ids.length ? Math.max.apply(null, ids) : 0) + 1;
+      var docPrId = 101;
+      var entriKepala = [];
+      var entriGuru = [];
+      var daftar = [
+        ["ttd_kepala", entriKepala, 3.2, "[gambar tanda tangan kepala sekolah]"],
+        ["cap_sekolah", entriKepala, 3.4, "[gambar cap sekolah]"],
+        ["ttd_guru", entriGuru, 3.2, "[gambar tanda tangan guru]"]
+      ];
+      var contentTypes = await zip.file("[Content_Types].xml").async("string");
+      var relsBaru = "";
+      daftar.forEach(function (item) {
+        var kunci = item[0], wadah = item[1], lebar = item[2], kosong = item[3];
+        var img = imgs ? imgs[kunci] : null;
+        if (!img) { wadah.push({ kosongText: kosong }); return; }
+        var ext = (img.ext || "png").toLowerCase();
+        var berkasMedia = "word/media/web_" + kunci + "." + ext;
+        zip.file(berkasMedia, img.buf);
+        var rid = "rId" + ridBerikut++;
+        relsBaru += '<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/web_' + kunci + "." + ext + '"/>';
+        if (contentTypes.indexOf('Extension="' + ext + '"') < 0) {
+          var ct = ext === "jpg" ? "jpeg" : ext;
+          contentTypes = contentTypes.replace("</Types>",
+            '<Default Extension="' + ext + '" ContentType="image/' + ct + '"/></Types>');
+        }
+        wadah.push({ rid: rid, nama: "web_" + kunci, w: img.w || 800, h: img.h || 400, lebarCm: lebar, docPrId: docPrId++ });
+      });
+      if (relsBaru) {
+        zip.file("word/_rels/document.xml.rels",
+          rels.replace("</Relationships>", relsBaru + "</Relationships>"));
+        zip.file("[Content_Types].xml", contentTypes);
+      }
+      docXml = await zip.file("word/document.xml").async("string");
+      docXml = pastikanNamespace(docXml);
+      var halaman = bangunHalamanTTD(data, { kepala: entriKepala, guru: entriGuru });
+      var idxSect = docXml.lastIndexOf("<w:sectPr");
+      if (idxSect >= 0) docXml = docXml.slice(0, idxSect) + halaman + docXml.slice(idxSect);
+      else docXml = docXml.replace("</w:body>", halaman + "</w:body>");
+      zip.file("word/document.xml", docXml);
+    }
+    return await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  }
+
+  global.buatDocxTerisi = buatDocxTerisi;
+  global.isiTeksXmlBrowser = isiTeksXml;
+  global.JUDUL_TTD_BROWSER = JUDUL_TTD;
+
+  /* ----------------------------- Antarmuka browser ----------------------------- */
+  if (typeof document === "undefined") return;
+
+  var TEMPLATE_BASES = [
+    "https://raw.githubusercontent.com/Putra1996/Perangkat-pembelajaran-SD/refs/heads/main/output/",
+    "https://raw.githubusercontent.com/Putra1996/Perangkat-pembelajaran-SD/refs/heads/arena/17a24385-perangkat-pembelajaran-sd/output/"
+  ];
+  var KOLOM_DATA = ["nama_sekolah", "alamat_sekolah", "nama_guru", "nip_guru",
+    "nama_kepala_sekolah", "nip_kepala_sekolah", "kota_tanda_tangan", "tanggal_tanda_tangan"];
+
+  function $(id) { return document.getElementById(id); }
+
+  function muatTersimpan() {
+    try {
+      var simpanan = JSON.parse(localStorage.getItem("dataGuruWeb") || "{}");
+      KOLOM_DATA.forEach(function (k) { if (simpanan[k]) $(k).value = simpanan[k]; });
+    } catch (e) { /* abaikan */ }
+  }
+
+  async function ambilGambar(id) {
+    var f = $(id).files && $(id).files[0];
+    if (!f) return null;
+    var buf = await f.arrayBuffer();
+    var ext = (f.name.split(".").pop() || "png").toLowerCase();
+    if (ext === "jpg") ext = "jpg"; else if (ext !== "png" && ext !== "jpeg") ext = "png";
+    var w = 800, h = 400;
+    try {
+      var bmp = await createImageBitmap(f);
+      w = bmp.width; h = bmp.height;
+      if (bmp.close) bmp.close();
+    } catch (e) { /* pakai rasio default */ }
+    return { buf: buf, ext: ext, w: w, h: h };
+  }
+
+  async function ambilTemplate(namaBerkas) {
+    var terakhir = null;
+    for (var i = 0; i < TEMPLATE_BASES.length; i++) {
+      var resp = await fetch(TEMPLATE_BASES[i] + encodeURIComponent(namaBerkas));
+      if (resp.ok) return await resp.arrayBuffer();
+      terakhir = new Error("HTTP " + resp.status + " untuk " + namaBerkas);
+    }
+    throw terakhir || new Error("Templat tidak ditemukan: " + namaBerkas);
+  }
+
+  function bangunKatalogUI() {
+    var kat = $("katalog");
+    var groups = global.GROUPS || [];
+    var total = 0;
+    groups.forEach(function (g, gi) {
+      var d = document.createElement("details");
+      if (gi < 3) d.open = true;
+      var s = document.createElement("summary");
+      s.textContent = g.judul + " (" + g.items.length + ")";
+      d.appendChild(s);
+      var box = document.createElement("div");
+      box.className = "items";
+      var precentang = g.id === "pjok" || g.id === "pai" || String(g.id).indexOf("guru-") === 0;
+      g.items.forEach(function (it) {
+        total++;
+        var lab = document.createElement("label");
+        var cb = document.createElement("input");
+        cb.type = "checkbox"; cb.className = "dev"; cb.value = it.file; cb.dataset.grup = g.id; cb.checked = precentang;
+        cb.addEventListener("change", hitung);
+        lab.appendChild(cb);
+        lab.appendChild(document.createTextNode(it.label));
+        box.appendChild(lab);
+      });
+      d.appendChild(box);
+      kat.appendChild(d);
+    });
+    $("total").textContent = total;
+    hitung();
+  }
+
+  function hitung() {
+    $("hitung").textContent = document.querySelectorAll(".dev:checked").length + " dokumen dipilih.";
+  }
+
+  function pasangUI() {
+    bangunKatalogUI();
+    try {
+      var simpanan = JSON.parse(localStorage.getItem("dataGuruWeb") || "{}");
+      KOLOM_DATA.forEach(function (k) { if (simpanan[k]) $(k).value = simpanan[k]; });
+    } catch (e) { /* abaikan */ }
+    document.querySelectorAll("[data-pilih]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var mode = btn.dataset.pilih;
+        document.querySelectorAll(".dev").forEach(function (cb) {
+          if (mode === "semua") cb.checked = true;
+          else if (mode === "bersih") cb.checked = false;
+          else if (mode === "gurukelas") cb.checked = cb.dataset.grup.indexOf("guru-") === 0;
+          else cb.checked = cb.dataset.grup === mode;
+        });
+        hitung();
+      });
+    });
+    ["ttd_guru", "cap_sekolah", "ttd_kepala"].forEach(function (k) {
+      $(k).addEventListener("change", function (e) {
+        var f = e.target.files[0];
+        var img = $("pv_" + k);
+        if (f && img) { img.src = URL.createObjectURL(f); img.style.display = "inline-block"; }
+      });
+    });
+    $("form").addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var status = $("status");
+      var btn = $("btnBuat");
+      var dipilih = Array.prototype.map.call(document.querySelectorAll(".dev:checked"), function (c) { return c.value; });
+      if (!dipilih.length) { status.innerHTML = '<span class="err">Centang dulu minimal 1 perangkat.</span>'; return; }
+      var data = {};
+      KOLOM_DATA.forEach(function (k) { data[k] = ($(k).value || "").trim(); });
+      if (!data.nama_sekolah || !data.nama_guru) {
+        status.innerHTML = '<span class="err">Nama sekolah dan nama guru wajib diisi.</span>'; return;
+      }
+      try { localStorage.setItem("dataGuruWeb", JSON.stringify(data)); } catch (e) { /* abaikan */ }
+      btn.disabled = true;
+      try {
+        status.textContent = "Menyiapkan gambar…";
+        var imgs = {
+          ttd_guru: await ambilGambar("ttd_guru"),
+          ttd_kepala: await ambilGambar("ttd_kepala"),
+          cap_sekolah: await ambilGambar("cap_sekolah")
+        };
+        var zipOut = new global.JSZip();
+        for (var i = 0; i < dipilih.length; i++) {
+          status.textContent = "Membuat " + (i + 1) + "/" + dipilih.length + ": " + dipilih[i] + " …";
+          var template = await ambilTemplate(dipilih[i]);
+          var hasil = await buatDocxTerisi(template, data, imgs);
+          zipOut.file(dipilih[i], hasil);
+        }
+        status.textContent = "Menyusun ZIP…";
+        var blob = await zipOut.generateAsync({ type: "blob" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "perangkat-pembelajaran-terisi.zip";
+        document.body.appendChild(a); a.click(); a.remove();
+        status.innerHTML = '<span class="ok">Selesai — ZIP berisi ' + dipilih.length + ' dokumen terunduh. Selamat memakai!</span>';
+      } catch (e) {
+        status.innerHTML = '<span class="err">Gagal: ' + (e && e.message ? e.message : e) + '</span>';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pasangUI);
+  else pasangUI();
+})(typeof window !== "undefined" ? window : globalThis);

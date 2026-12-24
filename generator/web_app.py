@@ -1,0 +1,406 @@
+# -*- coding: utf-8 -*-
+"""Aplikasi web lokal: isi data guru/sekolah SEKALI, pilih perangkat, unduh .docx terisi.
+
+Jalankan (folder generator/):
+    python3 web_app.py                    # http://127.0.0.1:8765
+    python3 web_app.py --port 8000 --host 0.0.0.0
+
+Halaman berisi formulir data sekolah/guru (nama sekolah lengkap, alamat,
+nama & NIP guru dan kepala sekolah) + unggah gambar tanda tangan guru,
+tanda tangan kepala sekolah, dan cap sekolah, lalu daftar centang semua
+perangkat (PJOK, PAI, Guru Kelas I-VI per mata pelajaran, Bahasa Inggris,
+Bahasa Jawa, Kokurikuler, KKA). Pilihan dibuatkan dokumen .docx yang
+terisi lengkap (termasuk halaman pengesahan) dan diunduh sebagai ZIP.
+
+Data yang dikirim hanya diproses sementara di folder temp dan dihapus
+setelah unduhan selesai; tidak ditulis ke data_sekolah.json.
+"""
+import argparse
+import base64
+import io
+import json
+import os
+import re
+import sys
+import tempfile
+import threading
+import traceback
+import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from data_guru import KOLOM
+from docx_builder import generate_grade
+
+import build_all as _build_all
+import build_guru as _build_guru
+
+GEN_LOCK = threading.Lock()
+MAKS_BODY = 40 * 1024 * 1024  # 40 MB (termasuk gambar base64)
+EKSTENSI_OK = {".png", ".jpg", ".jpeg"}
+
+# ---------------------------------------------------------------- katalog ---
+_ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6}
+_LABEL_GURU = {
+    "BahasaIndonesia": "Bahasa Indonesia",
+    "Matematika": "Matematika",
+    "PendidikanPancasila": "Pendidikan Pancasila",
+    "IPAS": "IPAS",
+    "SeniBudaya": "Seni dan Budaya",
+}
+
+
+def _kelas_dari_nama(nama):
+    m = re.search(r"Kelas([IV]+)(?:_|-)", nama)
+    return m.group(1) if m else ""
+
+
+def bangun_katalog():
+    """Kembalikan (groups, generators). groups: daftar kelompok berisi item."""
+    generators = {}
+    kelompok = {}
+
+    def tambah_grup(gid, judul):
+        return kelompok.setdefault(gid, {"id": gid, "judul": judul, "items": []})
+
+    # PJOK dari build_all.GRADES
+    grup_pjok = tambah_grup("pjok", "PJOK — Kelas I–VI")
+    for _kls, g in sorted(_build_all.GRADES.items()):
+        nama = f"PJOK_Kelas{g['kelas']}_TA2026-2027.docx"
+        generators[nama] = (g, _build_all.CP)
+        grup_pjok["items"].append({"file": nama, "label": f"PJOK Kelas {g['kelas']}",
+                                    "kelas": g['kelas']})
+
+    for g, cp, nama in _build_guru.JOBS:
+        generators[nama] = (g, cp)
+        roman = _kelas_dari_nama(nama)
+        if "_PAI_" in nama:
+            grup = tambah_grup("pai", "PAI dan Budi Pekerti — Kelas I–VI")
+            label = f"PAI Kelas {roman}"
+        elif "BahasaInggris" in nama:
+            grup = tambah_grup("inggris", "Bahasa Inggris — Kelas III–VI")
+            label = f"Bahasa Inggris Kelas {roman}"
+        elif "BahasaJawa" in nama:
+            grup = tambah_grup("jawa", "Muatan Lokal Bahasa Jawa — Kelas I–VI")
+            label = f"Bahasa Jawa Kelas {roman}"
+        elif "Kokurikuler" in nama:
+            grup = tambah_grup("kokurikuler", "Kokurikuler — Kelas I–VI")
+            label = f"Kokurikuler Kelas {roman}"
+        elif "KodingKA" in nama:
+            grup = tambah_grup("kka", "Koding dan Kecerdasan Artifisial (KKA) — Kelas V–VI")
+            label = f"KKA Kelas {roman}"
+        else:
+            m = re.search(r"GuruKelas[IV]+_([A-Za-z]+)_TA", nama)
+            token = m.group(1) if m else "GuruKelas"
+            judul_mapel = _LABEL_GURU.get(token, token)
+            grup = tambah_grup(f"guru-{token}", f"Guru Kelas — {judul_mapel}")
+            label = f"{judul_mapel} Kelas {roman}"
+        grup["items"].append({"file": nama, "label": label, "kelas": roman})
+
+    urutan = ["pjok", "guru-BahasaIndonesia", "guru-Matematika", "guru-PendidikanPancasila",
+              "guru-IPAS", "guru-SeniBudaya", "pai", "inggris", "jawa", "kokurikuler", "kka"]
+    groups = []
+    for gid in urutan:
+        if gid in kelompok:
+            kelompok[gid]["items"].sort(key=lambda it: _ROMAN.get(it["kelas"], 99))
+            groups.append(kelompok[gid])
+    for gid, grup in kelompok.items():  # kelompok tak terduga (just in case)
+        if grup not in groups:
+            groups.append(grup)
+    return groups, generators
+
+
+GROUPS, GENERATORS = bangun_katalog()
+
+# ------------------------------------------------------------------- HTML ---
+HTML = r"""<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perangkat Pembelajaran Terisi — SD</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#eef2f7;color:#17324f}
+  header{background:linear-gradient(135deg,#1F4E79,#2E75B6);color:#fff;padding:26px 16px 20px;text-align:center}
+  header h1{margin:0 0 6px;font-size:26px} header p{margin:0;opacity:.92}
+  main{max-width:920px;margin:18px auto 40px;padding:0 14px}
+  .card{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(23,50,79,.10);padding:18px 20px;margin-bottom:16px}
+  .card h2{margin:2px 0 4px;font-size:19px;color:#1F4E79} .card .sub{margin:0 0 14px;color:#5b7186;font-size:13.5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#2a475f}
+  input[type=text],input[type=file]{width:100%;padding:10px 11px;border:1.5px solid #bfd0dd;border-radius:8px;font-size:14.5px;background:#fbfdff}
+  input:focus{outline:2px solid #2E75B6;border-color:#2E75B6}
+  .hint{font-size:12px;color:#71879b;margin-top:4px}
+  .thumbs{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+  .thumb{text-align:center;font-size:12px;color:#5b7186}
+  .thumb img{max-height:74px;max-width:170px;border:1px dashed #b9c9d8;border-radius:8px;background:#fff;padding:4px;display:none}
+  .quick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+  button{cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font-size:14px;background:#e3edf7;color:#1F4E79;font-weight:600}
+  button:hover{background:#cfdff1}
+  details{border:1px solid #d7e3ee;border-radius:10px;margin-bottom:10px;background:#fbfdff}
+  summary{cursor:pointer;padding:11px 14px;font-weight:700;color:#1F4E79;font-size:15px}
+  .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;padding:4px 16px 14px}
+  .items label{font-weight:500;display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
+  .items input{width:17px;height:17px;accent-color:#2E75B6}
+  .aksi{text-align:center} #btnBuat{background:#2E75B6;color:#fff;font-size:17px;padding:14px 30px;border-radius:10px;width:100%}
+  #btnBuat:disabled{background:#9db8cf;cursor:wait}
+  #status{margin-top:12px;font-size:14.5px;min-height:22px}
+  .err{color:#b3261e} .ok{color:#137333}
+  footer{text-align:center;color:#71879b;font-size:12.5px;padding:0 16px 26px}
+</style></head><body>
+<header><h1>Perangkat Pembelajaran Terisi (.docx)</h1>
+<p>Isi data guru &amp; sekolah sekali — lalu pilih perangkatnya (PJOK, PAI, Guru Kelas 1–6, dan lainnya) dan unduh.</p></header>
+<main>
+<form id="form">
+  <section class="card"><h2>1 · Data Sekolah &amp; Guru</h2>
+    <p class="sub">Nama sekolah lengkap di sini yang akan tercetak di cover, identitas, dan kop/header setiap dokumen.</p>
+    <div class="grid">
+      <div><label>Nama sekolah lengkap *</label><input type="text" id="nama_sekolah" placeholder="mis. SD Negeri Klumprit" required></div>
+      <div><label>Alamat sekolah lengkap</label><input type="text" id="alamat_sekolah" placeholder="mis. Jl. Raya Klumprit, Nusawungu, Cilacap"></div>
+      <div><label>Nama lengkap guru *</label><input type="text" id="nama_guru" placeholder="mis. Budi Santoso, S.Pd." required></div>
+      <div><label>NIP guru</label><input type="text" id="nip_guru"></div>
+      <div><label>Nama kepala sekolah</label><input type="text" id="nama_kepala_sekolah"></div>
+      <div><label>NIP kepala sekolah</label><input type="text" id="nip_kepala_sekolah"></div>
+      <div><label>Kota tanda tangan</label><input type="text" id="kota_tanda_tangan" placeholder="mis. Cilacap"></div>
+      <div><label>Tanggal tanda tangan</label><input type="text" id="tanggal_tanda_tangan" placeholder="mis. 15 Juli 2026"></div>
+    </div>
+  </section>
+
+  <section class="card"><h2>2 · Tanda Tangan &amp; Cap Sekolah</h2>
+    <p class="sub">Unggah gambar PNG/JPG (hasil scan/foto di kertas putih paling baik). Gambar tampil di halaman pengesahan dokumen.</p>
+    <div class="grid">
+      <div><label>Tanda tangan guru</label><input type="file" id="ttd_guru" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></div>
+      <div><label>Cap sekolah</label><input type="file" id="cap_sekolah" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></div>
+      <div><label>Tanda tangan kepala sekolah</label><input type="file" id="ttd_kepala" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></div>
+    </div>
+    <div class="thumbs">
+      <div class="thumb"><span>TTD Guru</span><br><img id="pv_ttd_guru"></div>
+      <div class="thumb"><span>Cap Sekolah</span><br><img id="pv_cap_sekolah"></div>
+      <div class="thumb"><span>TTD Kepala</span><br><img id="pv_ttd_kepala"></div>
+    </div>
+  </section>
+
+  <section class="card"><h2>3 · Pilih Perangkat</h2>
+    <p class="sub">Centang dokumen yang ingin dibuat. <span id="hitung"></span></p>
+    <div class="quick">
+      <button type="button" data-pilih="pjok">Semua PJOK</button>
+      <button type="button" data-pilih="pai">Semua PAI</button>
+      <button type="button" data-pilih="gurukelas">Semua Guru Kelas 1–6</button>
+      <button type="button" data-pilih="semua">Centang Semua (<span id="total"></span>)</button>
+      <button type="button" data-pilih="bersih">Bersihkan</button>
+    </div>
+    <div id="katalog"></div>
+  </section>
+
+  <section class="card aksi">
+    <button id="btnBuat" type="submit">Buat &amp; Unduh Perangkat (.zip)</button>
+    <div id="status"></div>
+    <div class="hint">Pembuatan bisa memakan waktu beberapa detik s.d. ±1 menit untuk banyak dokumen — mohon tunggu dan jangan tutup halaman.</div>
+  </section>
+</form>
+</main>
+<footer>Data yang dikirim hanya diproses sementara untuk membuat dokumen Anda, lalu dihapus. Tidak ada data yang disimpan permanen di server ini.</footer>
+<script>
+const GROUPS = __CATALOG_JSON__;
+const kat = document.getElementById('katalog');
+let totalSemua = 0;
+GROUPS.forEach((g, gi) => {
+  const d = document.createElement('details'); if (gi < 3) d.open = true;
+  const s = document.createElement('summary'); s.textContent = g.judul + ' (' + g.items.length + ')';
+  d.appendChild(s);
+  const box = document.createElement('div'); box.className = 'items';
+  const precentang = ['pjok','pai'].includes(g.id) || g.id.startsWith('guru-');
+  g.items.forEach(it => {
+    totalSemua++;
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.className = 'dev'; cb.value = it.file; cb.dataset.grup = g.id; cb.checked = precentang;
+    cb.addEventListener('change', hitung);
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(it.label));
+    box.appendChild(lab);
+  });
+  d.appendChild(box); kat.appendChild(d);
+});
+document.getElementById('total').textContent = totalSemua;
+function hitung(){ document.getElementById('hitung').textContent = document.querySelectorAll('.dev:checked').length + ' dokumen dipilih.'; }
+hitung();
+document.querySelectorAll('[data-pilih]').forEach(btn => btn.addEventListener('click', () => {
+  const mode = btn.dataset.pilih;
+  document.querySelectorAll('.dev').forEach(cb => {
+    if (mode === 'semua') cb.checked = true;
+    else if (mode === 'bersih') cb.checked = false;
+    else if (mode === 'gurukelas') cb.checked = cb.dataset.grup.startsWith('guru-');
+    else cb.checked = cb.dataset.grup === mode;
+  }); hitung();
+}));
+['ttd_guru','cap_sekolah','ttd_kepala'].forEach(k => {
+  document.getElementById(k).addEventListener('change', e => {
+    const f = e.target.files[0]; const img = document.getElementById('pv_' + k);
+    if (f) { img.src = URL.createObjectURL(f); img.style.display = 'inline-block'; }
+  });
+});
+function bacaBerkas(id){
+  return new Promise(res => {
+    const f = document.getElementById(id).files[0];
+    if (!f) return res(null);
+    const r = new FileReader();
+    r.onload = () => res({name: f.name, data: String(r.result).split(',')[1]});
+    r.readAsDataURL(f);
+  });
+}
+document.getElementById('form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const status = document.getElementById('status');
+  const btn = document.getElementById('btnBuat');
+  const dipilih = [...document.querySelectorAll('.dev:checked')].map(c => c.value);
+  if (!dipilih.length) { status.innerHTML = '<span class="err">Centang dulu minimal 1 perangkat.</span>'; return; }
+  const data = {};
+  ['nama_sekolah','alamat_sekolah','nama_guru','nip_guru','nama_kepala_sekolah','nip_kepala_sekolah','kota_tanda_tangan','tanggal_tanda_tangan']
+    .forEach(k => data[k] = document.getElementById(k).value.trim());
+  if (!data.nama_sekolah || !data.nama_guru) { status.innerHTML = '<span class="err">Nama sekolah dan nama guru wajib diisi.</span>'; return; }
+  btn.disabled = true;
+  status.textContent = 'Menyiapkan ' + dipilih.length + ' dokumen… (mengunggah gambar & membuat .docx)';
+  try {
+    const images = {};
+    for (const k of ['ttd_guru','ttd_kepala','cap_sekolah']) { const v = await bacaBerkas(k); if (v) images[k] = v; }
+    const resp = await fetch('/generate', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({data, images, selected: dipilih})});
+    if (!resp.ok) {
+      let pesan = 'Gagal membuat dokumen (HTTP ' + resp.status + ')';
+      try { pesan = (await resp.json()).error || pesan; } catch(e) {}
+      throw new Error(pesan);
+    }
+    const blob = await resp.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'perangkat-pembelajaran-terisi.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    status.innerHTML = '<span class="ok">Selesai — ZIP berisi ' + dipilih.length + ' dokumen terunduh. Selamat memakai!</span>';
+  } catch (e) {
+    status.innerHTML = '<span class="err">Gagal: ' + e.message + '</span>';
+  } finally { btn.disabled = false; }
+});
+</script></body></html>"""
+
+
+# ----------------------------------------------------------------- handler --
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.0"
+    server_version = "PerangkatWeb/1.0"
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("[web] " + (fmt % args) + "\n")
+
+    def _kirim(self, kode, isi, ctype, extra=None):
+        self.send_response(kode)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(isi)))
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(isi)
+
+    def _json(self, kode, obj):
+        self._kirim(kode, json.dumps(obj, ensure_ascii=False).encode("utf-8"),
+                    "application/json; charset=utf-8")
+
+    def do_GET(self):
+        if self.path in ("/", "/index.html"):
+            html = HTML.replace("__CATALOG_JSON__",
+                                json.dumps(GROUPS, ensure_ascii=False))
+            self._kirim(200, html.encode("utf-8"), "text/html; charset=utf-8")
+        elif self.path == "/api/devices":
+            self._json(200, {"groups": GROUPS, "total": len(GENERATORS)})
+        elif self.path == "/api/status":
+            self._json(200, {"ok": True, "total": len(GENERATORS)})
+        else:
+            self._json(404, {"error": "tidak ditemukan"})
+
+    def do_POST(self):
+        if self.path != "/generate":
+            self._json(404, {"error": "tidak ditemukan"})
+            return
+        panjang = int(self.headers.get("Content-Length") or 0)
+        if panjang <= 0 or panjang > MAKS_BODY:
+            self._json(400, {"error": "Ukuran kiriman tidak valid/terlalu besar."})
+            return
+        try:
+            payload = json.loads(self.rfile.read(panjang).decode("utf-8"))
+        except Exception:
+            self._json(400, {"error": "Format data tidak valid."})
+            return
+        data = payload.get("data") or {}
+        images = payload.get("images") or {}
+        selected = [s for s in (payload.get("selected") or []) if s in GENERATORS]
+        nama_sekolah = str(data.get("nama_sekolah", "")).strip()
+        nama_guru = str(data.get("nama_guru", "")).strip()
+        if not nama_sekolah or not nama_guru:
+            self._json(400, {"error": "Nama sekolah dan nama guru wajib diisi."})
+            return
+        if not selected:
+            self._json(400, {"error": "Belum ada perangkat yang dipilih."})
+            return
+        try:
+            isi_zip = self._buat_zip(data, images, selected)
+        except Exception as e:
+            traceback.print_exc()
+            self._json(500, {"error": f"Gagal membuat dokumen: {e}"})
+            return
+        self._kirim(200, isi_zip, "application/zip", {
+            "Content-Disposition": 'attachment; filename="perangkat-pembelajaran-terisi.zip"',
+        })
+
+    def _buat_zip(self, data, images, selected):
+        with GEN_LOCK:
+            with tempfile.TemporaryDirectory(prefix="perangkat-web-") as td:
+                cfg = {k: str(data.get(k, "") or "").strip() for k in KOLOM}
+                for kunci in ("ttd_guru", "ttd_kepala", "cap_sekolah"):
+                    item = images.get(kunci)
+                    if not item:
+                        continue
+                    nama_asal = str(item.get("name") or "gambar.png")
+                    ext = os.path.splitext(nama_asal)[1].lower()
+                    if ext not in EKSTENSI_OK:
+                        ext = ".png"
+                    mentah = str(item.get("data") or "")
+                    if mentah.startswith("data:"):
+                        mentah = mentah.split(",", 1)[1] if "," in mentah else ""
+                    berkas = os.path.join(td, f"{kunci}{ext}")
+                    with open(berkas, "wb") as f:
+                        f.write(base64.b64decode(mentah, validate=False))
+                    cfg[kunci] = berkas
+                cfg_path = os.path.join(td, "data_sekolah.json")
+                with open(cfg_path, "w", encoding="utf-8") as f:
+                    json.dump(cfg, f, ensure_ascii=False)
+                sebelumnya = os.environ.get("SEKOLAH_CONFIG_PATH")
+                os.environ["SEKOLAH_CONFIG_PATH"] = cfg_path
+                try:
+                    for nama in selected:
+                        grade, cp = GENERATORS[nama]
+                        generate_grade(grade, cp, os.path.join(td, nama))
+                finally:
+                    if sebelumnya is None:
+                        os.environ.pop("SEKOLAH_CONFIG_PATH", None)
+                    else:
+                        os.environ["SEKOLAH_CONFIG_PATH"] = sebelumnya
+                buffer = io.BytesIO()
+                with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+                    for nama in selected:
+                        zf.write(os.path.join(td, nama), arcname=nama)
+                return buffer.getvalue()
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Web pengisian data guru & pembuatan perangkat pembelajaran.")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8765)
+    args = ap.parse_args()
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"Web perangkat berjalan di http://{args.host}:{args.port}  (total {len(GENERATORS)} perangkat)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

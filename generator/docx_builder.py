@@ -1,0 +1,971 @@
+# -*- coding: utf-8 -*-
+"""
+Mesin pembuat dokumen Perangkat Pembelajaran PJOK (Kurikulum Merdeka)
+Tapel 2026/2027. Mengubah struktur data menjadi .docx rapi, siap cetak/edit.
+"""
+from docx import Document
+from docx.shared import Pt, RGBColor, Cm, Inches
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
+from docx.enum.section import WD_SECTION
+from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
+
+try:
+    from data_guru import (muat_konfigurasi, isi_teks, konfigurasi_terisi,
+                           resolve_gambar)
+except Exception:  # data_guru.py selalu tersedia di folder yang sama
+    def muat_konfigurasi(path=None):
+        return {}
+
+    def isi_teks(teks, cfg):
+        return teks
+
+    def konfigurasi_terisi(cfg):
+        return False
+
+    def resolve_gambar(nilai):
+        return None
+
+# ---------- Konstanta warna ----------
+NAVY = RGBColor(0x1F, 0x4E, 0x79)
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+HEADER_FILL = "1F4E79"
+SUB_FILL = "D9E1F2"
+ALT_FILL = "F2F6FC"
+BLACK = RGBColor(0x00, 0x00, 0x00)
+
+
+# ===================== Utilitas dasar =====================
+def set_cell_shading(cell, fill):
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement('w:shd')
+    shd.set(qn('w:val'), 'clear')
+    shd.set(qn('w:color'), 'auto')
+    shd.set(qn('w:fill'), fill)
+    tcPr.append(shd)
+
+
+def set_cell_margins(cell, top=40, bottom=40, left=80, right=80):
+    tcPr = cell._tc.get_or_add_tcPr()
+    m = OxmlElement('w:tcMar')
+    for tag, val in (('top', top), ('bottom', bottom), ('start', left), ('end', right)):
+        e = OxmlElement('w:' + tag)
+        e.set(qn('w:w'), str(val))
+        e.set(qn('w:type'), 'dxa')
+        m.append(e)
+    tcPr.append(m)
+
+
+def style_document(doc):
+    # Font default Times New Roman 11
+    style = doc.styles['Normal']
+    style.font.name = 'Times New Roman'
+    style.font.size = Pt(11)
+    style.element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
+    style.paragraph_format.space_after = Pt(4)
+    style.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
+    # Judul 1
+    h1 = doc.styles['Heading 1']
+    h1.font.name = 'Times New Roman'
+    h1.font.size = Pt(14)
+    h1.font.bold = True
+    h1.font.color.rgb = NAVY
+    h1.element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
+    h2 = doc.styles['Heading 2']
+    h2.font.name = 'Times New Roman'
+    h2.font.size = Pt(12)
+    h2.font.bold = True
+    h2.font.color.rgb = NAVY
+    h2.element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
+    h3 = doc.styles['Heading 3']
+    h3.font.name = 'Times New Roman'
+    h3.font.size = Pt(11)
+    h3.font.bold = True
+    h3.font.color.rgb = BLACK
+    h3.element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
+
+
+def add_page_number_footer(section, left_text="", mapel="PJOK"):
+    footer = section.footer
+    footer.is_linked_to_previous = False
+    p = footer.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = p.add_run()
+    run.font.name = 'Times New Roman'
+    run.font.size = Pt(9)
+    # PAGE field
+    f1 = OxmlElement('w:fldChar'); f1.set(qn('w:fldCharType'), 'begin')
+    it = OxmlElement('w:instrText'); it.set(qn('xml:space'), 'preserve'); it.text = 'PAGE'
+    f2 = OxmlElement('w:fldChar'); f2.set(qn('w:fldCharType'), 'end')
+    run._r.append(f1); run._r.append(it); run._r.append(f2)
+    rt = p.add_run('  |  ' + mapel + ' ' + left_text + '  |  Kurikulum Merdeka TA 2026/2027')
+    rt.font.name = 'Times New Roman'; rt.font.size = Pt(9)
+
+
+def add_header(section, text):
+    header = section.header
+    header.is_linked_to_previous = False
+    p = header.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    r = p.add_run(text)
+    r.font.name = 'Times New Roman'; r.font.size = Pt(8); r.font.italic = True
+    r.font.color.rgb = RGBColor(0x70, 0x70, 0x70)
+
+
+def P(doc, text="", bold=False, size=11, align=None, italic=False, color=None, space_after=4):
+    p = doc.add_paragraph()
+    if align is not None:
+        p.alignment = align
+    p.paragraph_format.space_after = Pt(space_after)
+    r = p.add_run(text)
+    r.bold = bold; r.italic = italic; r.font.size = Pt(size)
+    if color is not None:
+        r.font.color.rgb = color
+    return p
+
+
+def bullet(doc, text, level=0):
+    p = doc.add_paragraph(style='List Bullet')
+    p.paragraph_format.left_indent = Cm(0.75 + 0.5 * level)
+    p.paragraph_format.space_after = Pt(2)
+    r = p.add_run(text)
+    r.font.size = Pt(11)
+    return p
+
+
+def numbered(doc, text):
+    p = doc.add_paragraph(style='List Number')
+    p.paragraph_format.left_indent = Cm(0.75)
+    p.paragraph_format.space_after = Pt(2)
+    r = p.add_run(text)
+    r.font.size = Pt(11)
+    return p
+
+
+def h1(doc, text):
+    return doc.add_heading(text, level=1)
+
+
+def h2(doc, text):
+    return doc.add_heading(text, level=2)
+
+
+def h3(doc, text):
+    return doc.add_heading(text, level=3)
+
+
+def make_table(doc, headers, rows, widths=None, header_fill=HEADER_FILL,
+               font_size=9, align_center_cols=None, zebra=True):
+    """Buat tabel dengan header ter-shading dan border grid."""
+    align_center_cols = align_center_cols or []
+    ncol = len(headers)
+    table = doc.add_table(rows=1, cols=ncol)
+    table.style = 'Table Grid'
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.autofit = False
+    # Header
+    hdr = table.rows[0].cells
+    for i, htext in enumerate(headers):
+        set_cell_shading(hdr[i], header_fill)
+        set_cell_margins(hdr[i])
+        hdr[i].vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+        cp = hdr[i].paragraphs[0]
+        cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = cp.add_run(str(htext))
+        run.bold = True
+        run.font.size = Pt(font_size)
+        run.font.color.rgb = WHITE
+        run.font.name = 'Times New Roman'
+        run._element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
+    # Rows
+    for ridx, row in enumerate(rows):
+        cells = table.add_row().cells
+        fill = ALT_FILL if (zebra and ridx % 2 == 1) else "FFFFFF"
+        for i, val in enumerate(row):
+            set_cell_shading(cells[i], fill)
+            set_cell_margins(cells[i])
+            cells[i].vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            # allow multiline / list
+            if isinstance(val, (list, tuple)):
+                for j, item in enumerate(val):
+                    para = cells[i].paragraphs[0] if j == 0 else cells[i].add_paragraph()
+                    para.paragraph_format.space_after = Pt(1)
+                    if i in align_center_cols:
+                        para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    rr = para.add_run(str(item))
+                    rr.font.size = Pt(font_size)
+                    rr.font.name = 'Times New Roman'
+                    rr._element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
+            else:
+                para = cells[i].paragraphs[0]
+                if i in align_center_cols:
+                    para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                run = para.add_run(str(val))
+                run.font.size = Pt(font_size)
+                run.font.name = 'Times New Roman'
+                run._element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
+    # Widths
+    if widths:
+        for i, w in enumerate(widths):
+            for row in table.rows:
+                row.cells[i].width = Cm(w)
+    return table
+
+
+def spacer(doc, pts=4):
+    p = doc.add_paragraph()
+    p.paragraph_format.space_after = Pt(pts)
+    return p
+
+
+def page_break(doc):
+    doc.add_page_break()
+
+
+# ===================== Penomoran otomatis section =====================
+class SectionCounter:
+    def __init__(self):
+        self.n = 0
+    def next(self, title):
+        self.n += 1
+        return self.n, f"{self.n}. {title}"
+
+
+# ===================== Komponen A: Identitas =====================
+def build_cover(doc, g):
+    section = doc.sections[0]
+    section.top_margin = Cm(3); section.bottom_margin = Cm(3)
+    section.left_margin = Cm(3); section.right_margin = Cm(3)
+    spacer(doc, 40)
+    _cfg_cover = g.get('_cfg_sekolah') or {}
+    _nama_sekolah_cover = str(_cfg_cover.get('nama_sekolah', '') or '').strip()
+    P(doc, "KEMENTERIAN PENDIDIKAN DAN KEBUDAYAAN", bold=True, size=12,
+      align=WD_ALIGN_PARAGRAPH.CENTER)
+    P(doc, _nama_sekolah_cover.upper() if _nama_sekolah_cover else "SATUAN PENDIDIKAN DASAR",
+      bold=True, size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
+    P(doc, "PERANGKAT PEMBELAJARAN", bold=True, size=20, align=WD_ALIGN_PARAGRAPH.CENTER, color=NAVY)
+    P(doc, g.get('mapel_full', "PENDIDIKAN JASMANI, OLAHRAGA, DAN KESEHATAN (PJOK)"),
+      bold=True, size=16, align=WD_ALIGN_PARAGRAPH.CENTER, color=NAVY, space_after=20)
+    P(doc, f"KELAS {g['kelas']} (FASE {g['fase']})", bold=True, size=14,
+      align=WD_ALIGN_PARAGRAPH.CENTER)
+    P(doc, "KURIKULUM MERDEKA", bold=True, size=13, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
+    # kotak identitas ringkas
+    info = [
+        ("Satuan Pendidikan", isi_teks("[ISI DATA: Nama Sekolah]", _cfg_cover)),
+        ("Nama Guru", isi_teks(g.get('guru_label', "[ISI DATA: Nama Lengkap Guru PJOK]"), _cfg_cover)),
+        ("Mata Pelajaran", g.get('mapel_nama', "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)")),
+        ("Kelas / Fase", f"Kelas {g['kelas']} / Fase {g['fase']}"),
+        ("Tahun Ajaran", "2026/2027"),
+        ("Semester", "Ganjil dan Genap"),
+    ]
+    t = make_table(doc, ["Unsur", "Keterangan"], info, widths=[5, 11], font_size=11,
+                   align_center_cols=[], zebra=True)
+    spacer(doc, 30)
+    if g.get('dasar_cover'):
+        for baris in g['dasar_cover']:
+            P(doc, baris, italic=True, size=10,
+              align=WD_ALIGN_PARAGRAPH.CENTER)
+    else:
+        P(doc, "Dokumen ini disusun berdasarkan Capaian Pembelajaran " +
+          g.get('mapel_nama', "PJOK"), italic=True, size=10,
+          align=WD_ALIGN_PARAGRAPH.CENTER)
+        P(doc, "Keputusan Kepala BSKAP Nomor 046/H/KR/2025 dan Permendikdasmen Nomor 13 Tahun 2025.",
+          italic=True, size=10, align=WD_ALIGN_PARAGRAPH.CENTER)
+    page_break(doc)
+
+
+def build_identitas(doc, g):
+    _cfg_id = g.get('_cfg_sekolah') or {}
+    h1(doc, "A. IDENTITAS PERANGKAT PEMBELAJARAN")
+    rows = [
+        ["1", "Satuan Pendidikan", isi_teks("[ISI DATA: Nama Sekolah / SD Negeri ...]", _cfg_id)],
+        ["2", "Alamat Sekolah", isi_teks("[ISI DATA: Alamat Lengkap Sekolah]", _cfg_id)],
+        ["3", "Nama Guru / Pengembang", isi_teks("[ISI DATA: Nama Lengkap]", _cfg_id)],
+        ["4", "NIP Guru", isi_teks("[ISI DATA: NIP]", _cfg_id)],
+        ["5", "Mata Pelajaran", g.get('mapel_nama', "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)")],
+        ["6", "Kelas / Fase", f"Kelas {g['kelas']} / Fase {g['fase']}"],
+        ["7", "Kurikulum", "Kurikulum Merdeka"],
+        ["8", "Tahun Ajaran", "2026/2027"],
+        ["9", "Semester", "Ganjil (I) dan Genap (II)"],
+        ["10", "Alokasi Waktu", f"{g['jp_per_minggu']} JP/minggu  (~{g['jp_tahun']} JP/tahun, 1 JP = 35 menit)"],
+        ["11", "Jumlah Minggu Efektif", f"Ganjil {g['ganjil']} mgg, Genap {g['genap']} mgg (total {g['minggu']} mgg)"],
+    ]
+    make_table(doc, ["No", "Unsur", "Keterangan"], rows, widths=[1, 5, 13],
+               font_size=10, align_center_cols=[0])
+
+
+# ===================== B1. Capaian Pembelajaran =====================
+def build_cp(doc, g, CP):
+    mapel = g.get('mapel_nama', "PJOK")
+    h1(doc, f"B1. CAPAIAN PEMBELAJARAN (CP) {g.get('mapel', 'PJOK')}")
+    if g.get('cp_sumber'):
+        P(doc, f"Fase {g['fase']} (Kelas {g['kelas']}). {g['cp_sumber']} "
+               f"{mapel} memiliki {len(CP[g['fase']])} elemen.", italic=True, size=9)
+    else:
+        P(doc, f"Fase {g['fase']} (Kelas {g['kelas']}). Sumber: Keputusan Kepala BSKAP Nomor 046/H/KR/2025 "
+               f"tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, "
+               f"dan Menengah. {mapel} memiliki {len(CP[g['fase']])} elemen.", italic=True, size=9)
+    spacer(doc, 4)
+    rows = []
+    for e, teks in CP[g['fase']].items():
+        rows.append([e, teks])
+    make_table(doc, ["Elemen CP", "Capaian Pembelajaran Akhir Fase"], rows,
+               widths=[5, 15], font_size=10)
+
+
+# ===================== Derivasi TP, ATP, KKTP, PROTA, PROSEM =====================
+def make_tp(elemen, skill, fase):
+    """Hasilkan Tujuan Pembelajaran (TP) yang menyesuaikan kedalaman fase A/B/C."""
+    if elemen == 'Terampil Bergerak':
+        if fase == 'A':
+            return [
+                f"Peserta didik dapat mempraktikkan {skill} dengan koordinasi yang benar, aman, dan percaya diri.",
+                f"Peserta didik dapat meniru dan mencoba variasi {skill} dalam permainan sederhana.",
+                f"Peserta didik dapat menjelaskan manfaat {skill} bagi kebugaran dan kesehatan tubuh.",
+            ]
+        if fase == 'B':
+            return [
+                f"Peserta didik dapat menghaluskan dan mengombinasikan {skill} dalam situasi gerak yang baru secara mandiri.",
+                f"Peserta didik dapat menyesuaikan strategi gerak pada {skill} untuk meningkatkan hasil.",
+                f"Peserta didik dapat memperagakan konsep gerak dari {skill} dalam rangkaian gerak.",
+            ]
+        return [
+            f"Peserta didik dapat menyesuaikan {skill} di berbagai situasi gerak dengan konsisten.",
+            f"Peserta didik dapat mentransfer strategi gerak dari {skill} ke situasi permainan lain.",
+            f"Peserta didik dapat menyelidiki konsep gerak pada {skill} untuk meningkatkan keterampilan.",
+        ]
+    if elemen == 'Belajar melalui Gerak':
+        if fase == 'A':
+            return [
+                "Peserta didik dapat mematuhi peraturan yang disepakati dalam aktivitas jasmani (fair play).",
+                "Peserta didik dapat bekerja sama dalam kelompok untuk mencapai tujuan bersama.",
+                "Peserta didik dapat menunjukkan sikap sportivitas dan menghargai perbedaan serta teman bermain.",
+            ]
+        if fase == 'B':
+            return [
+                "Peserta didik dapat menerapkan strategi gerak sederhana dan memecahkan masalah gerak.",
+                "Peserta didik dapat menerapkan peraturan untuk menumbuhkan fair play saat beraktivitas jasmani.",
+                "Peserta didik dapat berpartisipasi secara positif dalam kelompok atau tim.",
+            ]
+        return [
+            "Peserta didik dapat menguji efektivitas strategi gerak dalam berbagai situasi permainan.",
+            "Peserta didik dapat merancang peraturan alternatif dan modifikasi permainan untuk fair play & inklusif.",
+            "Peserta didik dapat menjalankan berbagai peran untuk keberhasilan kelompok/tim.",
+        ]
+    if elemen == 'Bergaya Hidup Aktif':
+        if fase == 'A':
+            return [
+                "Peserta didik dapat berpartisipasi aktif dan gembira dalam berbagai aktivitas jasmani.",
+                "Peserta didik dapat menyebutkan manfaat aktivitas jasmani secara teratur bagi tubuh.",
+                "Peserta didik dapat memilih aktivitas jasmani yang menyenangkan dan aman untuk dilakukan.",
+            ]
+        if fase == 'B':
+            return [
+                "Peserta didik dapat berpartisipasi aktif dalam aktivitas jasmani dan mengenali hal yang membuatnya menyenangkan.",
+                "Peserta didik dapat menjelaskan pengaruh aktivitas jasmani terhadap perasaan dan tubuh.",
+                "Peserta didik dapat memilih aktivitas yang aman dan sesuai kemampuannya.",
+            ]
+        return [
+            "Peserta didik dapat menjelaskan pengaruh aktivitas jasmani teratur terhadap kesehatan.",
+            "Peserta didik dapat mengenali rekomendasi aktivitas jasmani dan mencegah perilaku sedenter.",
+            "Peserta didik dapat merencanakan rutinitas gerak yang sehat dan seimbang.",
+        ]
+    if elemen == 'Memilih Hidup yang Menyehatkan':
+        if fase == 'A':
+            return [
+                "Peserta didik dapat mengenali pola hidup aktif dan makanan bergizi seimbang.",
+                "Peserta didik dapat mempraktikkan kebersihan diri, lingkungan, serta pertolongan pertama yang aman.",
+                "Peserta didik dapat mengenali situasi berisiko dan mencari bantuan orang dewasa terpercaya.",
+            ]
+        if fase == 'B':
+            return [
+                "Peserta didik dapat mengenali risiko kesehatan akibat gaya hidup dan cara pencegahannya.",
+                "Peserta didik dapat mengidentifikasi pola makan sehat dan bergizi seimbang sesuai rekomendasi kesehatan.",
+                "Peserta didik dapat mempraktikkan penanganan cedera ringan sesuai prinsip pertolongan pertama.",
+            ]
+        return [
+            "Peserta didik dapat menghubungkan gaya hidup, risiko kesehatan, dan upaya pencegahannya.",
+            "Peserta didik dapat menjelaskan pola makan sehat berdasarkan informasi kandungan gizi pada makanan.",
+            "Peserta didik dapat mempraktikkan penanganan cedera sedang sesuai prinsip pertolongan pertama.",
+        ]
+    return [f"Peserta didik dapat memahami {skill}.", f"Peserta didik dapat mempraktikkan {skill}."]
+
+
+def make_indicators(tp):
+    """Hasilkan 1-2 indikator yang dapat diobservasi dari sebuah TP."""
+    ind = []
+    base = tp.replace("Peserta didik dapat ", "").strip()
+    base = base[0].lower() + base[1:] if base else tp
+    ind.append(f"Mampu {base} dengan benar dan aman.")
+    if "jelaskan" in tp.lower() or "menyebutkan" in tp.lower() or "mengenali" in tp.lower():
+        ind.append("Mampu memberi contoh/penjelasan lisan maupun tulisan yang relevan.")
+    else:
+        ind.append("Mampu melakukannya tanpa bantuan setelah demonstrasi guru.")
+    return ind
+
+
+def build_b2_analisis_cp(doc, g):
+    h1(doc, "B2. ANALISIS CP DAN PERUMUSAN TUJUAN PEMBELAJARAN (TP)")
+    P(doc, "CP diuraikan ke dalam Tujuan Pembelajaran (TP) yang bertahap, disesuaikan dengan "
+           "perkembangan dan kesiapan peserta didik Kelas " + g['kelas'] + ".", italic=True, size=9)
+    spacer(doc, 4)
+    rows = []
+    n = 0
+    for u in g['units']:
+        for tp in u['tp']:
+            n += 1
+            rows.append([f"TP {u['kode']}.{n}", u['elemen'], u['nama'], tp])
+    make_table(doc, ["Kode TP", "Elemen", "Materi/Unit", "Tujuan Pembelajaran"], rows,
+               widths=[2, 3.5, 4, 7.5], font_size=9)
+
+
+def build_b3_atp(doc, g):
+    h1(doc, "B3. ALUR TUJUAN PEMBELAJARAN (ATP) SEMESTER GANJIL & GENAP")
+    P(doc, "Urutan tujuan pembelajaran sepanjang satu tahun ajaran (deret penguasaan kompetensi).",
+      italic=True, size=9)
+    spacer(doc, 4)
+    rows = []
+    no = 0
+    for u in g['units']:
+        no += 1
+        rows.append([str(no), u['semester'], f"Minggu {u['wk'][0]}–{u['wk'][1]}",
+                     u['nama'], u['elemen'], str(len(u['tp'])), str(u['jp'])])
+    make_table(doc, ["No", "Semester", "Minggu Ke-", "Unit/Materi", "Elemen", "Jml TP", "JP"],
+               rows, widths=[1, 2.5, 2.5, 5.5, 3, 1.5, 1], font_size=9,
+               align_center_cols=[0, 1, 2, 5, 6])
+
+
+def build_b4_kktp(doc, g):
+    h1(doc, "B4. KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN (KKTP)")
+    P(doc, "Setiap TP dilengkapi indikator, Kriteria Ketercapaian Minimum (KKM), dan rubrik penilaian "
+           "berbasis deskripsi (skala 1–4).", italic=True, size=9)
+    spacer(doc, 4)
+    rows = []
+    n = 0
+    for u in g['units']:
+        for tp in u['tp']:
+            n += 1
+            inds = make_indicators(tp)
+            rows.append([
+                f"TP {u['kode']}.{n}",
+                tp,
+                "  • " + "\n  • ".join(inds),
+                "70",
+                "4 = Mandiri & tepat\n3 = Terbimbing\n2 = Mulai berkembang\n1 = Perlu bimbingan",
+            ])
+    make_table(doc, ["Kode TP", "Tujuan Pembelajaran", "Indikator", "KKM", "Rubrik (Skala 1–4)"],
+               rows, widths=[2, 5, 5, 1.2, 3.5], font_size=8.5)
+
+
+def build_b5_prota(doc, g):
+    h1(doc, "B5. PROGRAM TAHUNAN (PROTA)")
+    rows = []
+    total = 0
+    for sem in ["Ganjil", "Genap"]:
+        units_sem = [u for u in g['units'] if u['semester'] == sem]
+        jp_sem = sum(u['jp'] for u in units_sem)
+        total += jp_sem
+        for i, u in enumerate(units_sem):
+            rows.append([sem if i == 0 else "", str(i + 1), u['nama'], u['elemen'], str(u['jp'])])
+        rows.append([sem, "", "Subtotal " + sem, "", str(jp_sem)])
+    rows.append(["", "", "TOTAL TAHUNAN", "", str(total)])
+    make_table(doc, ["Semester", "No", "Unit/Materi", "Elemen", "Alokasi JP"],
+               rows, widths=[2.5, 1, 7.5, 4, 2], font_size=9.5, align_center_cols=[1, 4])
+
+
+def build_b6_prosem(doc, g):
+    h1(doc, "B6. PROGRAM SEMESTER (PROSEM)")
+    for sem in ["Ganjil", "Genap"]:
+        h2(doc, f"Semester {sem}")
+        rows = []
+        for i, u in enumerate([x for x in g['units'] if x['semester'] == sem], start=1):
+            rows.append([str(i), f"Minggu {u['wk'][0]}–{u['wk'][1]}", u['nama'],
+                         f"TP {u['kode']}.1 s.d. {u['kode']}.{len(u['tp'])}",
+                         str(u['jp']), "Pembelajaran, LKPD, Asesmen"])
+        make_table(doc, ["Mgg Ke-", "Minggu", "Unit/Materi", "TP", "JP", "Ket."],
+                   rows, widths=[1.5, 3, 5, 3.5, 1.5, 3.5], font_size=9,
+                   align_center_cols=[0, 4])
+
+
+def build_b7_pemetaan(doc, g):
+    h1(doc, "B7. PEMETAAN MATERI & ALOKASI WAKTU (KALENDER PENDIDIKAN)")
+    P(doc, "Minggu efektif disesuaikan dengan kalender pendidikan satuan pendidikan Tapel 2026/2027. "
+           "[ISI DATA] bila terdapat libur/kegiatan sekolah tertentu.", italic=True, size=9)
+    spacer(doc, 4)
+    bulan_map = {
+        'Ganjil': ['Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
+        'Genap': ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'],
+    }
+    rows = []
+    for sem in ["Ganjil", "Genap"]:
+        units_sem = [u for u in g['units'] if u['semester'] == sem]
+        n = len(units_sem)
+        per = max(1, n // 6)
+        idx = 0
+        for bi, bln in enumerate(bulan_map[sem]):
+            # tentukan unit yang jatuh di bulan ini (distribusi merata)
+            seg = units_sem[bi * per:(bi + 1) * per] if per else []
+            nama = ", ".join(x['nama'] for x in seg) if seg else "–"
+            jp = sum(x['jp'] for x in seg)
+            cat = ""
+            if bi == 0:
+                cat = "Minggu Perkenalan (MPLS) & diagnostik"
+            elif bln in ('Desember', 'Juni'):
+                cat = "Asesmen Sumatif Akhir Semester"
+            elif bln in ('September', 'Maret'):
+                cat = "Asesmen Tengah Semester"
+            rows.append([sem if bi == 0 else "", bln, nama or "–", str(jp), cat])
+    make_table(doc, ["Semester", "Bulan", "Unit/Materi", "JP", "Keterangan"],
+               rows, widths=[2.5, 3, 6, 1.5, 4], font_size=8.5)
+
+
+# ===================== B8. Modul Ajar (lengkap per unit) =====================
+def build_b8_modul(doc, g):
+    h1(doc, "B8. MODUL AJAR LENGKAP PER UNIT PEMBELAJARAN")
+    for u in g['units']:
+        h2(doc, f"MODUL {u['kode']} — {u['nama']} (Semester {u['semester']})")
+        # identitas modul
+        meta = [
+            ["Mata Pelajaran", g.get('mapel', "PJOK"), "Fase / Kelas", f"Fase {g['fase']} / Kelas {g['kelas']}"],
+            ["Elemen CP", u['elemen'], "Alokasi Waktu", f"{u['jp']} JP ({u['pert']})"],
+            ["Minggu Ke-", f"{u['wk'][0]}–{u['wk'][1]}", "Semester", u['semester']],
+        ]
+        make_table(doc, ["", "", "", ""], meta, widths=[3, 5, 3, 5], font_size=9, zebra=True)
+        spacer(doc, 3)
+        # TP
+        P(doc, "Tujuan Pembelajaran:", bold=True, size=10, space_after=2)
+        for tp in u['tp']:
+            bullet(doc, tp)
+        spacer(doc, 2)
+        # kompetensi & profil
+        P(doc, "Profil Pelajar Pancasila yang diharapkan: " + ", ".join(g['profil']), size=9, italic=True)
+        P(doc, "Pendekatan: Pembelajaran Mendalam (Mindful, Meaningful, Joyful) — bermain, "
+               "kontekstual, aktif, dan menyenangkan.", size=9, italic=True)
+        spacer(doc, 3)
+        # Media & bahan
+        P(doc, "Media, Alat, dan Bahan:", bold=True, size=10, space_after=2)
+        for m in u['media']:
+            bullet(doc, m)
+        spacer(doc, 3)
+        # Langkah pembelajaran
+        P(doc, "Langkah Pembelajaran:", bold=True, size=10, space_after=2)
+        P(doc, "a. Pendahuluan (10–15 menit)", bold=True, size=10, space_after=2)
+        for k in u['kegiatan']['pendahuluan']:
+            numbered(doc, k)
+        P(doc, "b. Kegiatan Inti (indikatif " + str(u['jp'] * 35) + " menit, menyesuaikan alokasi)",
+          bold=True, size=10, space_after=2)
+        for k in u['kegiatan']['inti']:
+            numbered(doc, k)
+        P(doc, "c. Penutup (10–15 menit)", bold=True, size=10, space_after=2)
+        for k in u['kegiatan']['penutup']:
+            numbered(doc, k)
+        spacer(doc, 4)
+        # Asesmen formatif singkat di dalam modul
+        P(doc, "Asesmen Formatif (dilaksanakan selama/akhir unit):", bold=True, size=10, space_after=2)
+        P(doc, "• Sikap: " + u['asesmen']['sikap'], size=9)
+        P(doc, "• Keterampilan: " + u['asesmen']['keterampilan'], size=9)
+        P(doc, "• Pengetahuan: " + u['asesmen']['pengetahuan'], size=9)
+        spacer(doc, 6)
+        page_break(doc)
+
+
+# ===================== B9. Bahan Ajar & Media =====================
+def build_b9_bahan(doc, g):
+    h1(doc, "B9. BAHAN AJAR DAN MEDIA PEMBELAJARAN")
+    rows = []
+    for u in g['units']:
+        rows.append([u['kode'], u['nama'], u['elemen'],
+                     "Modul ajar, LKPD, kartu gambar, demonstrasi guru",
+                     ", ".join(u['media'])])
+    make_table(doc, ["Kode", "Unit/Materi", "Elemen", "Bahan Ajar", "Media/Alat"],
+               rows, widths=[1.5, 4.5, 3.5, 4, 4], font_size=8.5)
+
+
+# ===================== B10. LKPD per unit =====================
+def build_b10_lkpd(doc, g):
+    h1(doc, "B10. LEMBAR KERJA PESERTA DIDIK (LKPD) PER UNIT")
+    for u in g['units']:
+        h2(doc, f"LKPD {u['kode']} — {u['nama']}")
+        ident = [
+            ["Mata Pelajaran", g.get('mapel', "PJOK"), "Kelas/Semester", f"Kelas {g['kelas']} / {u['semester']}"],
+            ["Elemen", u['elemen'], "Alokasi", f"{u['jp']} JP"],
+            ["Petunjuk", u['lkpd']['petunjuk'], ""],
+        ]
+        make_table(doc, ["", "", "", ""], ident, widths=[3, 5, 3, 5], font_size=9)
+        spacer(doc, 3)
+        P(doc, "A. Tugas / Kegiatan:", bold=True, size=10, space_after=2)
+        for i, t in enumerate(u['lkpd']['tugas'], start=1):
+            numbered(doc, t)
+        spacer(doc, 3)
+        P(doc, "B. Lembar Pengamatan (diisi guru/mitra belajar):", bold=True, size=10, space_after=2)
+        obs = [list(x) for x in u['lkpd']['pengamatan']]
+        make_table(doc, ["No", "Aspek yang Diamati", "Ya / Tidak / Deskripsi"], obs,
+                   widths=[1, 9, 6], font_size=9, align_center_cols=[0])
+        spacer(doc, 6)
+        page_break(doc)
+
+
+# ===================== B11. Asesmen =====================
+def build_b11_asesmen(doc, g):
+    h1(doc, "B11. ASESENEN DIAGNOSTIK, FORMATIF, DAN SUMATIF")
+    # Diagnostik
+    h2(doc, "11.1 Asesmen Diagnostik (Awal Tahun)")
+    P(doc, "Digunakan untuk memetakan karakteristik, kesiapan, minat, dan gaya belajar peserta didik "
+           "sebelum pembelajaran dimulai.", italic=True, size=9)
+    diag = g.get('diagnostik') or [
+        ["1", "Kesiapan fisik & minat", "Lembar observasi gerak dasar & wawancara singkat", "September (Minggu 1–2)"],
+        ["2", "Pemahaman hidup sehat", "Tes lisan: apa itu makanan bergizi & cuci tangan", "September"],
+        ["3", "Gaya belajar", "Kuesioner sederhana (visual/audio/kinestetik)", "September"],
+    ]
+    make_table(doc, ["No", "Aspek", "Instrumen", "Waktu"], diag,
+               widths=[1, 4, 8, 4], font_size=9, align_center_cols=[0])
+    spacer(doc, 6)
+
+    # Formatif ringkas per unit
+    h2(doc, "11.2 Asesmen Formatif (per Unit)")
+    fr = [[u['kode'], u['nama'], u['asesmen']['pengetahuan'], u['asesmen']['keterampilan'], u['asesmen']['sikap']]
+          for u in g['units']]
+    make_table(doc, ["Kode", "Unit", "Pengetahuan", "Keterampilan", "Sikap"], fr,
+               widths=[1.5, 4, 4, 4, 4], font_size=8.5)
+    spacer(doc, 6)
+
+    # Sumatif per semester
+    for sem in ["Ganjil", "Genap"]:
+        h2(doc, f"11.3 Asesmen Sumatif Akhir Semester {sem}")
+        items = [it for it in g['sumatif'] if it['sem'] == sem]
+        # Kisi-kisi
+        P(doc, "a) Kisi-kisi Soal", bold=True, size=10, space_after=2)
+        kisi = []
+        for i, it in enumerate(items, start=1):
+            kisi.append([str(i), it['elemen'], it['indikator'], it['bentuk'], "1", str(i)])
+        make_table(doc, ["No", "Elemen", "Indikator", "Bentuk Soal", "Jml", "No Soal"],
+                   kisi, widths=[1, 3.5, 6, 2.5, 1.5, 2], font_size=9, align_center_cols=[0, 4, 5])
+        spacer(doc, 4)
+        # Soal
+        P(doc, "b) Soal, Kunci, dan Pedoman Penilaian", bold=True, size=10, space_after=2)
+        for i, it in enumerate(items, start=1):
+            P(doc, f"{i}. {it['soal']}", size=10, space_after=2)
+            if it['bentuk'] == 'Pilihan Ganda':
+                for opt in it['opsi']:
+                    P(doc, "    " + opt, size=10, space_after=1)
+                P(doc, "Kunci: " + it['kunci'], bold=True, size=10, space_after=1)
+            else:
+                P(doc, "Kunci/Indikator: " + it['kunci'], bold=True, size=10, space_after=1)
+            P(doc, "Pedoman: " + it['pedoman'], italic=True, size=9, space_after=4)
+        spacer(doc, 4)
+        # skor
+        total_pg = sum(1 for it in items if it['bentuk'] == 'Pilihan Ganda')
+        if g.get('kokurikuler'):
+            P(doc, "Penilaian sumatif kokurikuler berbentuk penilaian proyek, unjuk kerja, observasi, "
+                   "dan portofolio dengan rubrik BB (Belum Berkembang), MB (Mulai Berkembang), BSH "
+                   "(Berkembang Sesuai Harapan), dan SB (Sangat Berkembang). Hasil dilaporkan secara "
+                   "deskriptif pada kolom kokurikuler rapor dan tidak dikonversi ke KKM intrakurikuler.", size=9)
+        else:
+            P(doc, f"Skor maksimal: {len(items)} soal (masing-masing 1–10 skala guru; konversi ke 100). "
+                   f"Nilai akhir = (skor diperoleh / skor maksimal) × 100. KKM = 70.", size=9)
+        spacer(doc, 6)
+
+
+# ===================== B12. Rubrik =====================
+def build_b12_rubrik(doc, g):
+    h1(doc, "B12. RUBRIK PENILAIAN (SIKAP, PENGETAHUAN, KETERAMPILAN)")
+    if g.get('kokurikuler'):
+        P(doc, "Rubrik kokurikuler menilai proses dan hasil proyek terhadap 8 Dimensi Profil Lulusan "
+               "dengan skala BB–MB–BSH–SB (Belum Berkembang, Mulai Berkembang, Berkembang Sesuai "
+               "Harapan, Sangat Berkembang), sesuai Panduan Kokurikuler Kemendikdasmen Tahun 2025.", italic=True, size=9)
+        spacer(doc, 3)
+        h2(doc, "12.1 Rubrik Capaian Dimensi Profil Lulusan (Sikap & Karakter)")
+        skala = [
+            ["SB — Sangat Berkembang", "4", "Melakukan kebiasaan/proyek mandiri & konsisten, membantu teman, memberi teladan tanpa diingatkan."],
+            ["BSH — Berkembang Sesuai Harapan", "3", "Melakukan dengan konsisten sesuai tahap fase, kadang masih perlu pengingat ringan."],
+            ["MB — Mulai Berkembang", "2", "Melakukan dengan bantuan/pengingat guru atau teman; belum konsisten."],
+            ["BB — Belum Berkembang", "1", "Belum melakukan; perlu pendampingan penuh dan contoh berulang."],
+        ]
+        make_table(doc, ["Kategori", "Skor", "Deskripsi"], skala,
+                   widths=[5, 1.5, 10], font_size=9, align_center_cols=[1])
+        spacer(doc, 6)
+        h2(doc, "12.2 Rubrik Pemahaman Isu (Pengetahuan)")
+        pk = [
+            ["SB — Sangat Berkembang", "4", "Menjelaskan isu/proyek & kaitan lintas disiplin dengan tepat dan runtut."],
+            ["BSH — Berkembang Sesuai Harapan", "3", "Menjelaskan isu utama proyek dengan tepat; kaitan lintas disiplin cukup jelas."],
+            ["MB — Mulai Berkembang", "2", "Menjelaskan sebagian isu dengan bantuan; masih bingung kaitan antarunsur."],
+            ["BB — Belum Berkembang", "1", "Belum dapat menjelaskan isu proyek meski dibantu."],
+        ]
+        make_table(doc, ["Kategori", "Skor", "Kriteria"], pk,
+                   widths=[5, 1.5, 10], font_size=9, align_center_cols=[1])
+        spacer(doc, 6)
+        h2(doc, "12.3 Rubrik Keterampilan Proyek (Unjuk Kerja / Kinerja Kelompok)")
+        kt = [
+            ["SB — Sangat Berkembang", "4", "Produk/aksi selesai tepat guna, rapi, aman; proses kolaboratif mandiri; refleksi mendalam."],
+            ["BSH — Berkembang Sesuai Harapan", "3", "Produk/aksi selesai sesuai rencana dengan bantuan sewajarnya; refleksi cukup."],
+            ["MB — Mulai Berkembang", "2", "Produk/aksi selesai sebagian atau dengan bantuan besar; refleksi sederhana."],
+            ["BB — Belum Berkembang", "1", "Produk/aksi belum selesai atau tidak aman; perlu pendampingan penuh."],
+        ]
+        make_table(doc, ["Kategori", "Skor", "Kriteria"], kt,
+                   widths=[5, 1.5, 10], font_size=9, align_center_cols=[1])
+        spacer(doc, 4)
+        return
+    # Sikap
+    h2(doc, "12.1 Rubrik Penilaian Sikap (Observasi)")
+    sikap = [
+        ["1", "Disiplin", "Selalu datang tepat waktu, mengikuti arahan, dan menjaga kebersihan", "4"],
+        ["", "", "Sering disiplin, kadang perlu pengingat", "3"],
+        ["", "", "Kadang disiplin, sering perlu pengingat", "2"],
+        ["", "", "Jarang disiplin", "1"],
+        ["2", "Kerja Sama", "Aktif membantu teman & menjaga komunikasi dalam kelompok", "4"],
+        ["", "", "Cukup kooperatif dalam kelompok", "3"],
+        ["", "", "Masih egois, perlu arahan", "2"],
+        ["", "", "Sulit bekerja sama", "1"],
+        ["3", "Sportivitas", "Menghargai teman/lawan, menerima hasil dengan lapang dada", "4"],
+        ["", "", "Cukup sportif", "3"],
+        ["", "", "Kadang protes/marah bila kalah", "2"],
+        ["", "", "Sering tidak sportif", "1"],
+        ["4", "Jujur & Aman", "Jujur dalam kegiatan & menjaga keselamatan diri/teman", "4"],
+        ["", "", "Cukup jujur & menjaga keamanan", "3"],
+        ["", "", "Perlu pengawasan", "2"],
+        ["", "", "Sering melanggar keamanan", "1"],
+    ]
+    make_table(doc, ["No", "Aspek", "Deskripsi", "Skor"], sikap,
+               widths=[1, 3, 10, 2], font_size=9, align_center_cols=[0, 3])
+    spacer(doc, 6)
+    # Pengetahuan
+    h2(doc, "12.2 Rubrik Penilaian Pengetahuan (Tes Tertulis/Lisan)")
+    pk = [
+        ["4", "Sangat Baik", "Menjawab benar ≥ 85%, penjelasan runtut & tepat"],
+        ["3", "Baik", "Menjawab benar 70–84%, cukup runtut"],
+        ["2", "Cukup", "Menjawab benar 55–69%, masih perlu bimbingan"],
+        ["1", "Perlu Bimbingan", "Menjawab benar < 55%"],
+    ]
+    make_table(doc, ["Skor", "Kategori", "Kriteria"], pk, widths=[2, 4, 10], font_size=9,
+               align_center_cols=[0])
+    spacer(doc, 6)
+    # Keterampilan
+    h2(doc, "12.3 Rubrik Penilaian Keterampilan (Unjuk Kerja / Penilaian Kinerja)")
+    kt = [
+        ["4", "Mandiri", "Gerak/kinerja tepat, lancar, aman, tanpa bantuan"],
+        ["3", "Terbimbing", "Gerak/kinerja tepat setelah demonstrasi, cukup lancar"],
+        ["2", "Mulai Berkembang", "Gerak/kinerja masih kaku/coba-coba, perlu arahan"],
+        ["1", "Perlu Bimbingan", "Belum mampu melakukan dengan benar"],
+    ]
+    make_table(doc, ["Skor", "Kategori", "Kriteria"], kt, widths=[2, 4, 10], font_size=9,
+               align_center_cols=[0])
+    spacer(doc, 4)
+
+
+# ===================== B13. Remedial & Pengayaan =====================
+def build_b13_remedial(doc, g):
+    h1(doc, "B13. PROGRAM REMEDIAL DAN PENGAYAAN")
+    P(doc, "Berdasarkan hasil asesmen, peserta didik yang belum mencapai KKM (≤70) mengikuti remedial; "
+           "yang telah melampaui KKM (>85) diberi pengayaan.", italic=True, size=9)
+    spacer(doc, 3)
+    if g.get('remedial'):
+        rem = g['remedial']
+    elif g.get('mapel', "PJOK") == "PJOK":
+        rem = [
+            ["Remedial", "Latihan gerak dasar bertahap & permainan modifikasi kecepatan rendah",
+             "Pekan pengayaan/perbaikan (setelah asesmen)"],
+            ["Remedial", "Pendampingan LKPD & penjelasan ulang konsep (kelompok kecil)", "Jam layanan/istirahat"],
+            ["Pengayaan", "Permainan dengan aturan tambahan / variasi tantangan", "Kegiatan ekstrakurikuler/UKS"],
+            ["Pengayaan", "Menjadi instruktur kecil (peer tutor) & demonstrasi", "Saat pembelajaran berkelompok"],
+            ["Pengayaan", "Proyek kecil: poster pola makan sehat / demo pertolongan pertama", "Tugas rumah terstruktur"],
+        ]
+    else:
+        rem = [
+            ["Remedial", "Penjelasan ulang konsep prasyarat dengan benda/media konkret (kelompok kecil)",
+             "Pekan perbaikan (setelah asesmen)"],
+            ["Remedial", "Pendampingan LKPD bertahap & tutor sebaya", "Jam layanan/pembelajaran tambahan"],
+            ["Pengayaan", "Tantangan/masalah terbuka & proyek mini aplikasi konsep", "Pembelajaran berkelompok"],
+            ["Pengayaan", "Menjadi tutor sebaya & mempresentasikan hasil karya", "Saat diskusi/presentasi kelas"],
+            ["Pengayaan", "Proyek kecil terstruktur di rumah bersama orang tua", "Tugas rumah terstruktur"],
+        ]
+    make_table(doc, ["Jenis", "Kegiatan", "Waktu Pelaksanaan"], rem,
+               widths=[2.5, 9, 4.5], font_size=9)
+
+
+# ===================== B14. Jurnal & Refleksi =====================
+def build_b14_jurnal(doc, g):
+    h1(doc, "B14. JURNAL DAN REFLEKSI PEMBELAJARAN GURU")
+    P(doc, "Diisi oleh guru setiap pertemuan/unit sebagai bukti pembimbingan dan perbaikan pembelajaran.",
+      italic=True, size=9)
+    spacer(doc, 3)
+    rows = []
+    for u in g['units']:
+        rows.append([u['kode'], u['nama'], f"Minggu {u['wk'][0]}–{u['wk'][1]}",
+                     "[ISI: berjalan lancar / kendala]", "[ISI: tindak lanjut]", "[ISI: tanda tangan]"])
+    make_table(doc, ["Kode", "Unit", "Waktu", "Catatan Proses", "Refleksi & Tindak Lanjut", "Guru"],
+               rows, widths=[1.5, 4, 3, 4, 4, 2], font_size=8.5)
+    spacer(doc, 4)
+    P(doc, "Refleksi Guru (akhir semester):", bold=True, size=10)
+    bullet(doc, "[ISI DATA] Hal yang berhasil: ....")
+    bullet(doc, "[ISI DATA] Hal yang perlu diperbaiki: ....")
+    bullet(doc, "[ISI DATA] Rencana perbaikan pembelajaran ke depan: ....")
+
+
+# ===================== B15. Rekapitulasi =====================
+def build_b15_rekap(doc, g):
+    h1(doc, "B15. REKAPITULASI KETERCAPAIAN TUJUAN PEMBELAJARAN")
+    P(doc, "Rekap ketercapaian TP per peserta didik (contoh; dilanjutkan sesuai daftar nilai). "
+           "Skala 1–4 atau nilai akhir 0–100.", italic=True, size=9)
+    spacer(doc, 3)
+    tp_codes = []
+    n = 0
+    for u in g['units']:
+        for _ in u['tp']:
+            n += 1
+            tp_codes.append(f"TP{u['kode']}.{n}")
+    header = ["No", "Nama Peserta Didik"] + tp_codes + ["Rata-rata", "Ket."]
+    sampel = [
+        ["1", "[ISI DATA: Nama Siswa 1]"] + [""] * (len(tp_codes)) + ["", ""],
+        ["2", "[ISI DATA: Nama Siswa 2]"] + [""] * (len(tp_codes)) + ["", ""],
+        ["3", "[ISI DATA: Nama Siswa 3]"] + [""] * (len(tp_codes)) + ["", ""],
+        ["...", "dst. (sesuai jumlah peserta didik)"] + [""] * (len(tp_codes)) + ["", ""],
+    ]
+    w = [1, 4] + [1.1] * len(tp_codes) + [1.8, 1.5]
+    make_table(doc, header, sampel, widths=w, font_size=7.5, align_center_cols=list(range(2, 2 + len(tp_codes) + 2)))
+
+
+# ===================== Fungsi utama =====================
+def _sel_teks(cell, teks, bold=False, size=10, align=None, italic=False, space_after=4):
+    p = cell.paragraphs[0]
+    if align is not None:
+        p.alignment = align
+    p.paragraph_format.space_after = Pt(space_after)
+    r = p.add_run(str(teks))
+    r.bold = bold
+    r.italic = italic
+    r.font.size = Pt(size)
+    r.font.name = 'Times New Roman'
+    return p
+
+
+def _sel_gambar(cell, path, lebar_cm, teks_kosong):
+    """Tambahkan paragraf gambar terpusat; bila berkas tidak ada, tampilkan petunjuk."""
+    p = cell.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    if path:
+        try:
+            p.add_run().add_picture(path, width=Cm(lebar_cm))
+            return
+        except Exception:
+            pass
+    r = p.add_run(teks_kosong)
+    r.italic = True
+    r.font.size = Pt(9)
+    r.font.name = 'Times New Roman'
+
+
+def build_tanda_tangan(doc, g):
+    """Halaman pengesahan dengan tanda tangan guru/kepala sekolah dan cap sekolah.
+
+    Hanya ditambahkan bila data_sekolah.json terisi (input_data_guru.py).
+    Gambar diambil dari berkas yang diimpor ke assets/ (atau jalur pada JSON).
+    """
+    cfg = g.get('_cfg_sekolah') or {}
+    page_break(doc)
+    h1(doc, "HALAMAN PENGESAHAN DAN TANDA TANGAN")
+    kota = str(cfg.get('kota_tanda_tangan', '') or '').strip()
+    tanggal = str(cfg.get('tanggal_tanda_tangan', '') or '').strip()
+    if kota or tanggal:
+        baris_tgl = ", ".join([x for x in [kota, tanggal] if x])
+        P(doc, baris_tgl, size=10, align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=10)
+    P(doc, "Perangkat pembelajaran ini disahkan dan ditandatangani oleh kepala sekolah dan guru "
+           "pengampu. Gambar tanda tangan dan cap sekolah diimpor melalui input_data_guru.py "
+           "(data_sekolah.json) dan dapat diganti sewaktu-waktu.", italic=True, size=9)
+    spacer(doc, 6)
+    tabel = doc.add_table(rows=1, cols=2)
+    tabel.style = 'Table Grid'
+    tabel.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tabel.autofit = False
+    for idx in (0, 1):
+        tabel.columns[idx].width = Cm(7.75)
+    kepala = tabel.rows[0].cells
+    for cell, judul in ((kepala[0], "Mengetahui,\nKepala Sekolah"),
+                        (kepala[1], "Guru Pengampu")):
+        set_cell_shading(cell, SUB_FILL)
+        set_cell_margins(cell)
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        for i, bagian in enumerate(judul.split("\n")):
+            r = p.add_run(bagian)
+            r.bold = True
+            r.font.size = Pt(10)
+            r.font.name = 'Times New Roman'
+            if i == 0 and "\n" in judul:
+                r.add_break()
+    baris_gambar = tabel.add_row().cells
+    _sel_gambar(baris_gambar[0], resolve_gambar(cfg.get('ttd_kepala')),
+                3.2, "[gambar tanda tangan kepala sekolah]")
+    _sel_gambar(baris_gambar[0], resolve_gambar(cfg.get('cap_sekolah')),
+                3.4, "[gambar cap sekolah]")
+    _sel_gambar(baris_gambar[1], resolve_gambar(cfg.get('ttd_guru')),
+                3.2, "[gambar tanda tangan guru]")
+    baris_nama = tabel.add_row().cells
+    nama_kepala = str(cfg.get('nama_kepala_sekolah', '') or '').strip() or "[ISI DATA: Nama Kepala Sekolah]"
+    nip_kepala = str(cfg.get('nip_kepala_sekolah', '') or '').strip()
+    _sel_teks(baris_nama[0], nama_kepala, bold=True, size=10,
+              align=WD_ALIGN_PARAGRAPH.CENTER)
+    if nip_kepala:
+        p = baris_nama[0].add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(f"NIP. {nip_kepala}")
+        r.font.size = Pt(10)
+        r.font.name = 'Times New Roman'
+    nama_guru = str(cfg.get('nama_guru', '') or '').strip() or "[ISI DATA: Nama Guru]"
+    nip_guru = str(cfg.get('nip_guru', '') or '').strip()
+    _sel_teks(baris_nama[1], nama_guru, bold=True, size=10,
+              align=WD_ALIGN_PARAGRAPH.CENTER)
+    if nip_guru:
+        p = baris_nama[1].add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(f"NIP. {nip_guru}")
+        r.font.size = Pt(10)
+        r.font.name = 'Times New Roman'
+    spacer(doc, 6)
+    P(doc, "Catatan: halaman ini dibuat otomatis dari data_sekolah.json. Untuk mengubah nama, NIP, "
+           "tanda tangan, atau cap, jalankan kembali input_data_guru.py lalu bangun ulang perangkat.", size=9, italic=True)
+
+
+def generate_grade(g, CP, out_path):
+    cfg_sekolah = muat_konfigurasi()
+    g['_cfg_sekolah'] = cfg_sekolah
+    doc = Document()
+    style_document(doc)
+    sec = doc.sections[0]
+    add_header(sec, isi_teks("[ISI DATA: Nama Sekolah]", cfg_sekolah) + " — " + g.get('mapel', "PJOK") + " Kelas " + g['kelas'])
+    add_page_number_footer(sec, "Kelas " + g['kelas'], g.get('mapel', "PJOK"))
+    build_cover(doc, g)
+    # reset footer numbering style on content (already set)
+    build_identitas(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_cp(doc, g, CP)
+    spacer(doc, 6); page_break(doc)
+    build_b2_analisis_cp(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b3_atp(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b4_kktp(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b5_prota(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b6_prosem(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b7_pemetaan(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b8_modul(doc, g)
+    build_b9_bahan(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b10_lkpd(doc, g)
+    build_b11_asesmen(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b12_rubrik(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b13_remedial(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b14_jurnal(doc, g)
+    spacer(doc, 6); page_break(doc)
+    build_b15_rekap(doc, g)
+    if konfigurasi_terisi(cfg_sekolah):
+        build_tanda_tangan(doc, g)
+    doc.save(out_path)
+    return out_path
