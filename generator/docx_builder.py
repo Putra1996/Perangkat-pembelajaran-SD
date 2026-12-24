@@ -134,11 +134,14 @@ def bullet(doc, text, level=0):
     return p
 
 
-def numbered(doc, text):
-    p = doc.add_paragraph(style='List Number')
-    p.paragraph_format.left_indent = Cm(0.75)
+def numbered(doc, text, num=1):
+    # Penomoran manual per daftar: setiap daftar/sub-bagian mulai dari 1
+    # (sesuai kaidah rincian PUEBI), tidak menyambung ke daftar sebelumnya.
+    p = doc.add_paragraph()
+    p.paragraph_format.left_indent = Cm(1.27)
+    p.paragraph_format.first_line_indent = Cm(-0.64)
     p.paragraph_format.space_after = Pt(2)
-    r = p.add_run(text)
+    r = p.add_run(f"{num}. {text}")
     r.font.size = Pt(11)
     return p
 
@@ -551,15 +554,15 @@ def build_b8_modul(doc, g):
         # Langkah pembelajaran
         P(doc, "Langkah Pembelajaran:", bold=True, size=10, space_after=2)
         P(doc, "a. Pendahuluan (10–15 menit)", bold=True, size=10, space_after=2)
-        for k in u['kegiatan']['pendahuluan']:
-            numbered(doc, k)
+        for idx, k in enumerate(u['kegiatan']['pendahuluan'], start=1):
+            numbered(doc, k, idx)
         P(doc, "b. Kegiatan Inti (indikatif " + str(u['jp'] * 35) + " menit, menyesuaikan alokasi)",
           bold=True, size=10, space_after=2)
-        for k in u['kegiatan']['inti']:
-            numbered(doc, k)
+        for idx, k in enumerate(u['kegiatan']['inti'], start=1):
+            numbered(doc, k, idx)
         P(doc, "c. Penutup (10–15 menit)", bold=True, size=10, space_after=2)
-        for k in u['kegiatan']['penutup']:
-            numbered(doc, k)
+        for idx, k in enumerate(u['kegiatan']['penutup'], start=1):
+            numbered(doc, k, idx)
         spacer(doc, 4)
         # Asesmen formatif singkat di dalam modul
         P(doc, "Asesmen Formatif (dilaksanakan selama/akhir unit):", bold=True, size=10, space_after=2)
@@ -596,7 +599,7 @@ def build_b10_lkpd(doc, g):
         spacer(doc, 3)
         P(doc, "A. Tugas / Kegiatan:", bold=True, size=10, space_after=2)
         for i, t in enumerate(u['lkpd']['tugas'], start=1):
-            numbered(doc, t)
+            numbered(doc, t, i)
         spacer(doc, 3)
         P(doc, "B. Lembar Pengamatan (diisi guru/mitra belajar):", bold=True, size=10, space_after=2)
         obs = [list(x) for x in u['lkpd']['pengamatan']]
