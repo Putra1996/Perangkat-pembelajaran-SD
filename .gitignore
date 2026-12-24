@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+
+# Data pribadi guru/sekolah (diisi sekali via input_data_guru.py)
+generator/data_sekolah.json
+generator/assets/*
+!generator/assets/.gitkeep

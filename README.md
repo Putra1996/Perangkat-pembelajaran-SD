@@ -83,12 +83,35 @@ Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kel
 
 ## Roadmap
 
-Perangkat Guru Kelas I–VI, PJOK, PAI, Bahasa Inggris Kelas III–VI, Muatan Lokal Bahasa Jawa Kelas I–VI, dan Kokurikuler Kelas I–VI telah lengkap dibuild. Muatan lokal lain serta penyesuaian sarana sekolah dapat dikembangkan selanjutnya sesuai kebutuhan satuan pendidikan.
+Perangkat Guru Kelas I–VI, PJOK, PAI, Bahasa Inggris Kelas III–VI, Muatan Lokal Bahasa Jawa Kelas I–VI, dan Kokurikuler Kelas I–VI telah lengkap dibuild. Fitur pengisian data guru/sekolah terpusat (nama sekolah lengkap, alamat, nama & NIP guru/kepala sekolah, tanda tangan, dan cap sekolah) tersedia — lihat bagian di bawah. Muatan lokal lain serta penyesuaian sarana sekolah dapat dikembangkan selanjutnya sesuai kebutuhan satuan pendidikan.
+
+## Mengisi Data Guru, Sekolah, Tanda Tangan, dan Cap (Sekali Input)
+
+Data guru dan sekolah tidak perlu diinput ulang untuk setiap perangkat. Cukup jalankan satu kali, lalu semua dokumen terisi otomatis (cover, identitas, header, dan halaman pengesahan):
+
+```bash
+cd generator
+python3 input_data_guru.py              # interaktif: nama sekolah lengkap, alamat, nama/NIP guru & kepala sekolah, jalur gambar TTD dan cap
+python3 input_data_guru.py --json berkas.json   # impor dari JSON (salin dari data_sekolah.example.json)
+python3 build_guru.py && python3 build_all.py   # bangun ulang -> semua dokumen terisi + halaman pengesahan
+```
+
+Cara lain tanpa membangun ulang (mengisi dokumen `.docx` yang sudah ada di `output/`):
+
+```bash
+python3 terapkan_data_sekolah.py        # --kering untuk pratinjau; --folder PATH untuk folder lain
+```
+
+Catatan:
+
+- Hasil input tersimpan di `generator/data_sekolah.json` (beserta gambar tanda tangan/cap yang disalin ke `generator/assets/`). Keduanya **sengaja tidak ter-commit** (`.gitignore`) karena memuat data pribadi; berkas contoh tersedia di `generator/data_sekolah.example.json`.
+- Bila `data_sekolah.json` belum diisi, dokumen tetap seperti sebelumnya (placeholder `[ISI DATA]` dan tanpa halaman pengesahan), sehingga alur build lama tidak berubah.
 
 ## Membangun ulang
 
 ```bash
 cd generator
+python3 input_data_guru.py   # sekali input: data guru/sekolah + impor TTD & cap sekolah
 python3 build_all.py    # PJOK Kelas I-VI
 python3 build_guru.py   # Guru Kelas, PAI, Bahasa Inggris, Bahasa Jawa, Kokurikuler, KKA
 ```

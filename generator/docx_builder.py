@@ -11,6 +11,22 @@ from docx.enum.section import WD_SECTION
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
+try:
+    from data_guru import (muat_konfigurasi, isi_teks, konfigurasi_terisi,
+                           resolve_gambar)
+except Exception:  # data_guru.py selalu tersedia di folder yang sama
+    def muat_konfigurasi(path=None):
+        return {}
+
+    def isi_teks(teks, cfg):
+        return teks
+
+    def konfigurasi_terisi(cfg):
+        return False
+
+    def resolve_gambar(nilai):
+        return None
+
 # ---------- Konstanta warna ----------
 NAVY = RGBColor(0x1F, 0x4E, 0x79)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
@@ -222,9 +238,12 @@ def build_cover(doc, g):
     section.top_margin = Cm(3); section.bottom_margin = Cm(3)
     section.left_margin = Cm(3); section.right_margin = Cm(3)
     spacer(doc, 40)
+    _cfg_cover = g.get('_cfg_sekolah') or {}
+    _nama_sekolah_cover = str(_cfg_cover.get('nama_sekolah', '') or '').strip()
     P(doc, "KEMENTERIAN PENDIDIKAN DAN KEBUDAYAAN", bold=True, size=12,
       align=WD_ALIGN_PARAGRAPH.CENTER)
-    P(doc, "SATUAN PENDIDIKAN DASAR", bold=True, size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
+    P(doc, _nama_sekolah_cover.upper() if _nama_sekolah_cover else "SATUAN PENDIDIKAN DASAR",
+      bold=True, size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
     P(doc, "PERANGKAT PEMBELAJARAN", bold=True, size=20, align=WD_ALIGN_PARAGRAPH.CENTER, color=NAVY)
     P(doc, g.get('mapel_full', "PENDIDIKAN JASMANI, OLAHRAGA, DAN KESEHATAN (PJOK)"),
       bold=True, size=16, align=WD_ALIGN_PARAGRAPH.CENTER, color=NAVY, space_after=20)
@@ -233,8 +252,8 @@ def build_cover(doc, g):
     P(doc, "KURIKULUM MERDEKA", bold=True, size=13, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
     # kotak identitas ringkas
     info = [
-        ("Satuan Pendidikan", "[ISI DATA: Nama Sekolah]"),
-        ("Nama Guru", g.get('guru_label', "[ISI DATA: Nama Lengkap Guru PJOK]")),
+        ("Satuan Pendidikan", isi_teks("[ISI DATA: Nama Sekolah]", _cfg_cover)),
+        ("Nama Guru", isi_teks(g.get('guru_label', "[ISI DATA: Nama Lengkap Guru PJOK]"), _cfg_cover)),
         ("Mata Pelajaran", g.get('mapel_nama', "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)")),
         ("Kelas / Fase", f"Kelas {g['kelas']} / Fase {g['fase']}"),
         ("Tahun Ajaran", "2026/2027"),
@@ -257,12 +276,13 @@ def build_cover(doc, g):
 
 
 def build_identitas(doc, g):
+    _cfg_id = g.get('_cfg_sekolah') or {}
     h1(doc, "A. IDENTITAS PERANGKAT PEMBELAJARAN")
     rows = [
-        ["1", "Satuan Pendidikan", "[ISI DATA: Nama Sekolah / SD Negeri ...]"],
-        ["2", "Alamat Sekolah", "[ISI DATA: Alamat Lengkap Sekolah]"],
-        ["3", "Nama Guru / Pengembang", "[ISI DATA: Nama Lengkap]"],
-        ["4", "NIP Guru", "[ISI DATA: NIP]"],
+        ["1", "Satuan Pendidikan", isi_teks("[ISI DATA: Nama Sekolah / SD Negeri ...]", _cfg_id)],
+        ["2", "Alamat Sekolah", isi_teks("[ISI DATA: Alamat Lengkap Sekolah]", _cfg_id)],
+        ["3", "Nama Guru / Pengembang", isi_teks("[ISI DATA: Nama Lengkap]", _cfg_id)],
+        ["4", "NIP Guru", isi_teks("[ISI DATA: NIP]", _cfg_id)],
         ["5", "Mata Pelajaran", g.get('mapel_nama', "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)")],
         ["6", "Kelas / Fase", f"Kelas {g['kelas']} / Fase {g['fase']}"],
         ["7", "Kurikulum", "Kurikulum Merdeka"],
@@ -806,11 +826,113 @@ def build_b15_rekap(doc, g):
 
 
 # ===================== Fungsi utama =====================
+def _sel_teks(cell, teks, bold=False, size=10, align=None, italic=False, space_after=4):
+    p = cell.paragraphs[0]
+    if align is not None:
+        p.alignment = align
+    p.paragraph_format.space_after = Pt(space_after)
+    r = p.add_run(str(teks))
+    r.bold = bold
+    r.italic = italic
+    r.font.size = Pt(size)
+    r.font.name = 'Times New Roman'
+    return p
+
+
+def _sel_gambar(cell, path, lebar_cm, teks_kosong):
+    """Tambahkan paragraf gambar terpusat; bila berkas tidak ada, tampilkan petunjuk."""
+    p = cell.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    if path:
+        try:
+            p.add_run().add_picture(path, width=Cm(lebar_cm))
+            return
+        except Exception:
+            pass
+    r = p.add_run(teks_kosong)
+    r.italic = True
+    r.font.size = Pt(9)
+    r.font.name = 'Times New Roman'
+
+
+def build_tanda_tangan(doc, g):
+    """Halaman pengesahan dengan tanda tangan guru/kepala sekolah dan cap sekolah.
+
+    Hanya ditambahkan bila data_sekolah.json terisi (input_data_guru.py).
+    Gambar diambil dari berkas yang diimpor ke assets/ (atau jalur pada JSON).
+    """
+    cfg = g.get('_cfg_sekolah') or {}
+    page_break(doc)
+    h1(doc, "HALAMAN PENGESAHAN DAN TANDA TANGAN")
+    kota = str(cfg.get('kota_tanda_tangan', '') or '').strip()
+    tanggal = str(cfg.get('tanggal_tanda_tangan', '') or '').strip()
+    if kota or tanggal:
+        baris_tgl = ", ".join([x for x in [kota, tanggal] if x])
+        P(doc, baris_tgl, size=10, align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=10)
+    P(doc, "Perangkat pembelajaran ini disahkan dan ditandatangani oleh kepala sekolah dan guru "
+           "pengampu. Gambar tanda tangan dan cap sekolah diimpor melalui input_data_guru.py "
+           "(data_sekolah.json) dan dapat diganti sewaktu-waktu.", italic=True, size=9)
+    spacer(doc, 6)
+    tabel = doc.add_table(rows=1, cols=2)
+    tabel.style = 'Table Grid'
+    tabel.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tabel.autofit = False
+    for idx in (0, 1):
+        tabel.columns[idx].width = Cm(7.75)
+    kepala = tabel.rows[0].cells
+    for cell, judul in ((kepala[0], "Mengetahui,\nKepala Sekolah"),
+                        (kepala[1], "Guru Pengampu")):
+        set_cell_shading(cell, SUB_FILL)
+        set_cell_margins(cell)
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        for i, bagian in enumerate(judul.split("\n")):
+            r = p.add_run(bagian)
+            r.bold = True
+            r.font.size = Pt(10)
+            r.font.name = 'Times New Roman'
+            if i == 0 and "\n" in judul:
+                r.add_break()
+    baris_gambar = tabel.add_row().cells
+    _sel_gambar(baris_gambar[0], resolve_gambar(cfg.get('ttd_kepala')),
+                3.2, "[gambar tanda tangan kepala sekolah]")
+    _sel_gambar(baris_gambar[0], resolve_gambar(cfg.get('cap_sekolah')),
+                3.4, "[gambar cap sekolah]")
+    _sel_gambar(baris_gambar[1], resolve_gambar(cfg.get('ttd_guru')),
+                3.2, "[gambar tanda tangan guru]")
+    baris_nama = tabel.add_row().cells
+    nama_kepala = str(cfg.get('nama_kepala_sekolah', '') or '').strip() or "[ISI DATA: Nama Kepala Sekolah]"
+    nip_kepala = str(cfg.get('nip_kepala_sekolah', '') or '').strip()
+    _sel_teks(baris_nama[0], nama_kepala, bold=True, size=10,
+              align=WD_ALIGN_PARAGRAPH.CENTER)
+    if nip_kepala:
+        p = baris_nama[0].add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(f"NIP. {nip_kepala}")
+        r.font.size = Pt(10)
+        r.font.name = 'Times New Roman'
+    nama_guru = str(cfg.get('nama_guru', '') or '').strip() or "[ISI DATA: Nama Guru]"
+    nip_guru = str(cfg.get('nip_guru', '') or '').strip()
+    _sel_teks(baris_nama[1], nama_guru, bold=True, size=10,
+              align=WD_ALIGN_PARAGRAPH.CENTER)
+    if nip_guru:
+        p = baris_nama[1].add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(f"NIP. {nip_guru}")
+        r.font.size = Pt(10)
+        r.font.name = 'Times New Roman'
+    spacer(doc, 6)
+    P(doc, "Catatan: halaman ini dibuat otomatis dari data_sekolah.json. Untuk mengubah nama, NIP, "
+           "tanda tangan, atau cap, jalankan kembali input_data_guru.py lalu bangun ulang perangkat.", size=9, italic=True)
+
+
 def generate_grade(g, CP, out_path):
+    cfg_sekolah = muat_konfigurasi()
+    g['_cfg_sekolah'] = cfg_sekolah
     doc = Document()
     style_document(doc)
     sec = doc.sections[0]
-    add_header(sec, "[ISI DATA: Nama Sekolah] — " + g.get('mapel', "PJOK") + " Kelas " + g['kelas'])
+    add_header(sec, isi_teks("[ISI DATA: Nama Sekolah]", cfg_sekolah) + " — " + g.get('mapel', "PJOK") + " Kelas " + g['kelas'])
     add_page_number_footer(sec, "Kelas " + g['kelas'], g.get('mapel', "PJOK"))
     build_cover(doc, g)
     # reset footer numbering style on content (already set)
@@ -843,5 +965,7 @@ def generate_grade(g, CP, out_path):
     build_b14_jurnal(doc, g)
     spacer(doc, 6); page_break(doc)
     build_b15_rekap(doc, g)
+    if konfigurasi_terisi(cfg_sekolah):
+        build_tanda_tangan(doc, g)
     doc.save(out_path)
     return out_path

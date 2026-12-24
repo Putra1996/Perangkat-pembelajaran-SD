@@ -1,0 +1,14 @@
+{
+  "_petunjuk": "Salin berkas ini menjadi data_sekolah.json (atau jalankan: python3 input_data_guru.py --json berkas_anda.json). Isi nama sekolah lengkap, alamat, nama guru dan NIP, nama kepala sekolah dan NIP (opsional), serta jalur gambar tanda tangan guru/kepala dan cap sekolah (PNG/JPG). data_sekolah.json dan folder assets/ sengaja tidak ikut ter-commit.",
+  "nama_sekolah": "SD Negeri [ISI DATA: Nama Sekolah Lengkap]",
+  "alamat_sekolah": "[ISI DATA: Alamat lengkap sekolah]",
+  "nama_guru": "[ISI DATA: Nama lengkap guru]",
+  "nip_guru": "[ISI DATA: NIP guru]",
+  "nama_kepala_sekolah": "[ISI DATA: Nama lengkap kepala sekolah, opsional]",
+  "nip_kepala_sekolah": "[ISI DATA: NIP kepala sekolah, opsional]",
+  "ttd_guru": "assets/ttd_guru.png",
+  "ttd_kepala": "assets/ttd_kepala.png",
+  "cap_sekolah": "assets/cap_sekolah.png",
+  "kota_tanda_tangan": "Cilacap",
+  "tanggal_tanda_tangan": ""
+}
