@@ -283,7 +283,7 @@ GRADE2_KOKU = {
     "minggu": 36, "ganjil": 18, "genap": 18,
     "mapel": "Kokurikuler", "mapel_nama": "Kokurikuler (Pembelajaran Mendalam)",
     "mapel_full": "KOKURIKULER (PEMBELAJARAN MENDALAM)",
-    "guru_label": "[ISI DATA: Nama Lengkap Guru Kelas/Kokurikuler] — SD [ISI DATA: Nama Sekolah], Klumprit, Nusawungu, Cilacap",
+    "guru_label": "[ISI DATA: Nama Lengkap Guru Kelas/Kokurikuler] — SD [ISI DATA: Nama Sekolah]",
     "kokurikuler": True,
     "dasar_cover": [
         "Dokumen ini disusun berdasarkan Permendikdasmen Nomor 13 Tahun 2025 (Pasal 16–19),",
