@@ -29,6 +29,8 @@ except Exception:  # data_guru.py selalu tersedia di folder yang sama
     def resolve_gambar(nilai):
         return None
 
+from data_siswa import muat_siswa
+
 # ---------- Konstanta warna ----------
 NAVY = RGBColor(0x1F, 0x4E, 0x79)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
@@ -1175,12 +1177,19 @@ def build_b15_rekap(doc, g):
             n += 1
             tp_codes.append(f"TP{u['kode']}.{n}")
     header = ["No", "Nama Peserta Didik"] + tp_codes + ["Rata-rata", "Ket."]
-    sampel = [
-        ["1", "[ISI DATA: Nama Siswa 1]"] + [""] * (len(tp_codes)) + ["", ""],
-        ["2", "[ISI DATA: Nama Siswa 2]"] + [""] * (len(tp_codes)) + ["", ""],
-        ["3", "[ISI DATA: Nama Siswa 3]"] + [""] * (len(tp_codes)) + ["", ""],
-        ["...", "dst. (sesuai jumlah peserta didik)"] + [""] * (len(tp_codes)) + ["", ""],
-    ]
+    siswa = g.get('_cfg_siswa') or []
+    if siswa:
+        # Daftar siswa hasil impor: satu baris per siswa (kolom TP kosong
+        # untuk diisi nilai), menggantikan baris contoh.
+        sampel = [[str(i + 1), s['nama']] + [""] * (len(tp_codes)) + ["", ""]
+                  for i, s in enumerate(siswa)]
+    else:
+        sampel = [
+            ["1", "[ISI DATA: Nama Siswa 1]"] + [""] * (len(tp_codes)) + ["", ""],
+            ["2", "[ISI DATA: Nama Siswa 2]"] + [""] * (len(tp_codes)) + ["", ""],
+            ["3", "[ISI DATA: Nama Siswa 3]"] + [""] * (len(tp_codes)) + ["", ""],
+            ["...", "dst. (sesuai jumlah peserta didik)"] + [""] * (len(tp_codes)) + ["", ""],
+        ]
     w = [1, 4] + [1.1] * len(tp_codes) + [1.8, 1.5]
     make_table(doc, header, sampel, widths=w, font_size=7.5, align_center_cols=list(range(2, 2 + len(tp_codes) + 2)))
 
@@ -1360,6 +1369,7 @@ def build_tanda_tangan(doc, g):
 def generate_grade(g, CP, out_path):
     cfg_sekolah = muat_konfigurasi()
     g['_cfg_sekolah'] = cfg_sekolah
+    g['_cfg_siswa'] = muat_siswa()
     doc = Document()
     style_document(doc)
     sec = doc.sections[0]
@@ -1408,6 +1418,7 @@ def generate_prota_prosem(g, CP, out_path):
     """Dokumen terpisah PROGRAM TAHUNAN (PROTA) & PROGRAM SEMESTER (PROSEM) per kelas/mapel."""
     cfg_sekolah = muat_konfigurasi()
     g['_cfg_sekolah'] = cfg_sekolah
+    g['_cfg_siswa'] = muat_siswa()
     doc = Document()
     style_document(doc)
     sec = doc.sections[0]
@@ -1531,6 +1542,7 @@ def build_jurnal_harian(doc, g):
     nama_sekolah = isi_teks("[ISI DATA: Nama Sekolah]", cfg)
     nama_guru = isi_teks(g.get('guru_label', "[ISI DATA: Nama Lengkap Guru]"), cfg)
     nama_kepala = isi_teks("[ISI DATA: Nama Kepala Sekolah]", cfg)
+    n_siswa = len(g.get('_cfg_siswa') or [])
     total_lembar = sum(_jumlah_pertemuan(u) for u in g['units'])
     nomor = 0
     for u in g['units']:
@@ -1549,7 +1561,8 @@ def build_jurnal_harian(doc, g):
                  f"{u['nama']} (elemen {u['elemen']}; pertemuan ke-{ke} dari {u['pert']})"],
                 ["Tujuan Pembelajaran", list(u['tp'])],
                 ["Kegiatan Pembelajaran", list(u['kegiatan']['inti'][:3])],
-                ["Kehadiran Siswa", "[ISI DATA: hadir ..... / izin ..... / sakit ..... / alpa ..... dari ..... peserta didik]"],
+                ["Kehadiran Siswa", "[ISI DATA: hadir ..... / izin ..... / sakit ..... / alpa ..... dari "
+                 + (f"{n_siswa} peserta didik]" if n_siswa else "..... peserta didik]")],
                 ["Refleksi / Catatan Guru", "[ISI DATA: hal yang berjalan baik, kendala, dan tindak lanjut .....]"],
                 ["Mata Pelajaran Lain Hari Ini",
                  "[ISI DATA: mata pelajaran — materi — tujuan — kegiatan — kehadiran (diisi guru kelas sesuai jadwal hari tersebut, bila ada)]"],
@@ -1570,6 +1583,7 @@ def generate_jurnal(g, CP, out_path):
     ditambahkan halaman pengesahan tersendiri di akhir dokumen."""
     cfg_sekolah = muat_konfigurasi()
     g['_cfg_sekolah'] = cfg_sekolah
+    g['_cfg_siswa'] = muat_siswa()
     doc = Document()
     style_document(doc)
     sec = doc.sections[0]
@@ -1589,6 +1603,7 @@ def generate_bahan_lkpd(g, CP, out_path):
     Bagian A Bahan Ajar per unit dan Bagian B LKPD per unit."""
     cfg_sekolah = muat_konfigurasi()
     g['_cfg_sekolah'] = cfg_sekolah
+    g['_cfg_siswa'] = muat_siswa()
     doc = Document()
     style_document(doc)
     sec = doc.sections[0]

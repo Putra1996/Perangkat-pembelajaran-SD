@@ -34,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from data_guru import KOLOM
+from data_siswa import validasi_siswa
 from docx_builder import generate_grade, generate_prota_prosem, generate_jurnal, generate_bahan_lkpd
 
 import build_all as _build_all
@@ -200,6 +201,7 @@ HTML = r"""<!DOCTYPE html>
   @media(max-width:640px){.grid{grid-template-columns:1fr}}
   label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#2a475f}
   input[type=text],input[type=file],select{width:100%;padding:10px 11px;border:1.5px solid #bfd0dd;border-radius:8px;font-size:14.5px;background:#fbfdff}
+  textarea{width:100%;padding:10px 11px;border:1.5px solid #bfd0dd;border-radius:8px;font-size:14.5px;background:#fbfdff;font-family:inherit}
   input:focus{outline:2px solid #2E75B6;border-color:#2E75B6}
   .hint{font-size:12px;color:#71879b;margin-top:4px}
   .thumbs{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
@@ -235,6 +237,14 @@ HTML = r"""<!DOCTYPE html>
       <div><label>Kota tanda tangan</label><input type="text" id="kota_tanda_tangan" placeholder="mis. Cilacap"></div>
       <div><label>Tanggal tanda tangan</label><input type="text" id="tanggal_tanda_tangan" placeholder="mis. 15 Juli 2026"></div>
     </div>
+    <label style="margin-top:16px">Data Siswa — impor sekali, terisi otomatis di semua dokumen</label>
+    <input type="file" id="siswa_file" accept=".csv,.txt,text/csv,text/plain">
+    <textarea id="siswa_teks" rows="4" placeholder="Tempel daftar siswa: satu nama per baris, atau CSV nama,nis,jk — contoh: Budi Santoso,12345,L"></textarea>
+    <div class="quick" style="margin-top:8px">
+      <button type="button" id="btnSiswa">Muat Data Siswa dari Teks</button>
+      <button type="button" id="btnSiswaKosong">Kosongkan Data Siswa</button>
+    </div>
+    <div class="hint" id="siswaInfo">Belum ada data siswa.</div>
   </section>
 
   <section class="card"><h2>2 · Tanda Tangan &amp; Cap Sekolah</h2>
@@ -338,6 +348,110 @@ function bacaBerkas(id){
     r.readAsDataURL(f);
   });
 }
+function uraiBarisCsv(teks) {
+  const baris = []; let sekarang = [], sel = '', diDalamKutip = false;
+  const s = String(teks == null ? '' : teks).replace(/^\ufeff/, '');
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (diDalamKutip) {
+      if (c === '"') {
+        if (s[i + 1] === '"') { sel += '"'; i++; }
+        else diDalamKutip = false;
+      } else sel += c;
+    } else if (c === '"' && sel === '') diDalamKutip = true;
+    else if (c === ',') { sekarang.push(sel); sel = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && s[i + 1] === '\n') i++;
+      sekarang.push(sel); sel = ''; baris.push(sekarang); sekarang = [];
+    } else sel += c;
+  }
+  if (sel !== '' || sekarang.length) { sekarang.push(sel); baris.push(sekarang); }
+  return baris;
+}
+function validasiSiswa(lst) {
+  const out = [];
+  (lst || []).forEach(it => {
+    if (typeof it === 'string') it = {nama: it};
+    if (!it || typeof it !== 'object') return;
+    const nama = String(it.nama || '').trim().slice(0, 200);
+    if (!nama) return;
+    let jk = String(it.jk || '').trim().toUpperCase();
+    jk = jk.startsWith('L') ? 'L' : (jk.startsWith('P') ? 'P' : '');
+    out.push({nama, nis: String(it.nis || '').trim().slice(0, 50), jk});
+  });
+  return out.slice(0, 1000);
+}
+function uraiSiswa(teks) {
+  const rows = uraiBarisCsv(teks);
+  const peta = {nama: 0, nis: 1, jk: 2};
+  let idxHeader = -1;
+  const daftarKunci = {
+    nama: ['nama','name','namapesertadidik','namasiswa','siswa','pesertadidik'],
+    nis: ['nis','nisn','nomorinduk','noinduk','nomor'],
+    jk: ['jk','jeniskelamin','gender','sex','kelamin','lp']
+  };
+  for (let i = 0; i < rows.length; i++) {
+    const cells = rows[i].map(c => String(c || '').trim());
+    if (!cells.some(c => c)) continue;
+    const kunci = cells.map(c => c.toLowerCase().replace(/[^a-z0-9]/g, ''));
+    let cocokNama = false;
+    Object.keys(daftarKunci).forEach(target => {
+      for (let j = 0; j < kunci.length; j++) {
+        if (daftarKunci[target].includes(kunci[j])) {
+          peta[target] = j;
+          if (target === 'nama') cocokNama = true;
+          break;
+        }
+      }
+    });
+    if (cocokNama) idxHeader = i;
+    break;
+  }
+  const hasil = [];
+  rows.forEach((r, i) => {
+    if (i === idxHeader) return;
+    const ambil = k => (peta[k] != null && peta[k] < r.length) ? String(r[peta[k]] || '').trim() : '';
+    const nama = ambil('nama');
+    if (!nama) return;
+    hasil.push({nama, nis: ambil('nis'), jk: ambil('jk')});
+  });
+  return validasiSiswa(hasil);
+}
+function perbaruiInfoSiswa(lst) {
+  const el = document.getElementById('siswaInfo');
+  if (!el) return;
+  el.textContent = (lst && lst.length)
+    ? 'Terbaca ' + lst.length + ' siswa (pertama: ' + lst[0].nama + '). Nama akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat.'
+    : 'Belum ada data siswa. Nama hasil impor akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat; data hanya tersimpan di browser ini.';
+}
+function bacaSiswa() {
+  const ta = document.getElementById('siswa_teks');
+  const lst = uraiSiswa(ta ? ta.value : '');
+  try { localStorage.setItem('dataSiswaWeb', JSON.stringify(lst)); } catch(e) {}
+  perbaruiInfoSiswa(lst);
+  return lst;
+}
+(function initSiswa() {
+  const ta = document.getElementById('siswa_teks');
+  if (!ta) return;
+  try {
+    const simp = validasiSiswa(JSON.parse(localStorage.getItem('dataSiswaWeb') || '[]'));
+    if (simp.length) ta.value = simp.map(s2 => s2.nis ? (s2.nama + ',' + s2.nis + (s2.jk ? ',' + s2.jk : '')) : s2.nama).join('\n');
+    perbaruiInfoSiswa(simp);
+  } catch(e) { perbaruiInfoSiswa([]); }
+  const btn = document.getElementById('btnSiswa');
+  if (btn) btn.addEventListener('click', () => bacaSiswa());
+  const btnK = document.getElementById('btnSiswaKosong');
+  if (btnK) btnK.addEventListener('click', () => { ta.value = ''; bacaSiswa(); });
+  const berkas = document.getElementById('siswa_file');
+  if (berkas) berkas.addEventListener('change', () => {
+    const f = berkas.files && berkas.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => { ta.value = String(reader.result || ''); bacaSiswa(); };
+    reader.readAsText(f);
+  });
+})();
 document.getElementById('form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const status = document.getElementById('status');
@@ -354,7 +468,7 @@ document.getElementById('form').addEventListener('submit', async ev => {
     const images = {};
     for (const k of ['ttd_guru','ttd_kepala','cap_sekolah']) { const v = await bacaBerkas(k); if (v) images[k] = v; }
     const resp = await fetch('/generate', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({data, images, selected: dipilih, format: document.getElementById('format').value})});
+      body: JSON.stringify({data, images, selected: dipilih, siswa: bacaSiswa(), format: document.getElementById('format').value})});
     if (!resp.ok) {
       let pesan = 'Gagal membuat dokumen (HTTP ' + resp.status + ')';
       try { pesan = (await resp.json()).error || pesan; } catch(e) {}
@@ -420,6 +534,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         data = payload.get("data") or {}
         images = payload.get("images") or {}
+        siswa = validasi_siswa(payload.get("siswa") or [])
         selected = [s for s in (payload.get("selected") or []) if s in SEMUA_GENERATOR]
         nama_sekolah = str(data.get("nama_sekolah", "")).strip()
         nama_guru = str(data.get("nama_guru", "")).strip()
@@ -437,7 +552,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": PESAN_TANPA_LO})
             return
         try:
-            isi_zip, nama_zip = self._buat_zip(data, images, selected, fmt)
+            isi_zip, nama_zip = self._buat_zip(data, images, selected, fmt, siswa)
         except Exception as e:
             traceback.print_exc()
             self._json(500, {"error": f"Gagal membuat dokumen: {e}"})
@@ -446,7 +561,7 @@ class Handler(BaseHTTPRequestHandler):
             "Content-Disposition": f'attachment; filename="{nama_zip}"',
         })
 
-    def _buat_zip(self, data, images, selected, fmt="docx"):
+    def _buat_zip(self, data, images, selected, fmt="docx", siswa=None):
         with GEN_LOCK:
             with tempfile.TemporaryDirectory(prefix="perangkat-web-") as td:
                 cfg = {k: str(data.get(k, "") or "").strip() for k in KOLOM}
@@ -468,8 +583,13 @@ class Handler(BaseHTTPRequestHandler):
                 cfg_path = os.path.join(td, "data_sekolah.json")
                 with open(cfg_path, "w", encoding="utf-8") as f:
                     json.dump(cfg, f, ensure_ascii=False)
+                siswa_path = os.path.join(td, "data_siswa.json")
+                with open(siswa_path, "w", encoding="utf-8") as f:
+                    json.dump({"siswa": siswa}, f, ensure_ascii=False)
                 sebelumnya = os.environ.get("SEKOLAH_CONFIG_PATH")
                 os.environ["SEKOLAH_CONFIG_PATH"] = cfg_path
+                sebelumnya_siswa = os.environ.get("SISWA_CONFIG_PATH")
+                os.environ["SISWA_CONFIG_PATH"] = siswa_path
                 try:
                     for nama in selected:
                         if nama in GENERATORS_PP:
@@ -489,6 +609,10 @@ class Handler(BaseHTTPRequestHandler):
                         os.environ.pop("SEKOLAH_CONFIG_PATH", None)
                     else:
                         os.environ["SEKOLAH_CONFIG_PATH"] = sebelumnya
+                    if sebelumnya_siswa is None:
+                        os.environ.pop("SISWA_CONFIG_PATH", None)
+                    else:
+                        os.environ["SISWA_CONFIG_PATH"] = sebelumnya_siswa
                 entri = []  # (path di disk, nama di zip)
                 if fmt in ("docx", "both"):
                     entri += [(os.path.join(td, n), n) for n in selected]

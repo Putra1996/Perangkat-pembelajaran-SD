@@ -16,6 +16,153 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
   }
 
+  /* ---- Data siswa hasil impor (CSV/teks) ---- */
+  function uraiBarisCsv(teks) {
+    var baris = [], sekarang = [], sel = "", diDalamKutip = false;
+    var s = String(teks == null ? "" : teks).replace(/^\ufeff/, "");
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (diDalamKutip) {
+        if (c === '"') {
+          if (s[i + 1] === '"') { sel += '"'; i++; }
+          else diDalamKutip = false;
+        } else sel += c;
+      } else if (c === '"' && sel === "") diDalamKutip = true;
+      else if (c === ",") { sekarang.push(sel); sel = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && s[i + 1] === "\n") i++;
+        sekarang.push(sel); sel = ""; baris.push(sekarang); sekarang = [];
+      } else sel += c;
+    }
+    if (sel !== "" || sekarang.length) { sekarang.push(sel); baris.push(sekarang); }
+    return baris;
+  }
+
+  function kunciKolomSiswa(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
+  function validasiSiswa(lst) {
+    var out = [];
+    (lst || []).forEach(function (it) {
+      if (typeof it === "string") it = { nama: it };
+      if (!it || typeof it !== "object") return;
+      var nama = String(it.nama || "").trim().slice(0, 200);
+      if (!nama) return;
+      var jk = String(it.jk || "").trim().toUpperCase();
+      jk = jk.indexOf("L") === 0 ? "L" : (jk.indexOf("P") === 0 ? "P" : "");
+      out.push({ nama: nama, nis: String(it.nis || "").trim().slice(0, 50), jk: jk });
+    });
+    return out.slice(0, 1000);
+  }
+
+  function uraiSiswa(teks) {
+    var rows = uraiBarisCsv(teks);
+    var peta = { nama: 0, nis: 1, jk: 2 };
+    var idxHeader = -1;
+    var daftarKunci = {
+      nama: ["nama", "name", "namapesertadidik", "namasiswa", "siswa", "pesertadidik"],
+      nis: ["nis", "nisn", "nomorinduk", "noinduk", "nomor"],
+      jk: ["jk", "jeniskelamin", "gender", "sex", "kelamin", "lp"]
+    };
+    for (var i = 0; i < rows.length; i++) {
+      var cells = rows[i].map(function (c) { return String(c || "").trim(); });
+      if (!cells.some(function (c) { return c; })) continue;
+      var kunci = cells.map(kunciKolomSiswa);
+      var cocokNama = false;
+      Object.keys(daftarKunci).forEach(function (target) {
+        for (var j = 0; j < kunci.length; j++) {
+          if (daftarKunci[target].indexOf(kunci[j]) >= 0) {
+            peta[target] = j;
+            if (target === "nama") cocokNama = true;
+            break;
+          }
+        }
+      });
+      if (cocokNama) idxHeader = i;
+      break;
+    }
+    var hasil = [];
+    rows.forEach(function (r, i) {
+      if (i === idxHeader) return;
+      function ambil(k) {
+        var j = peta[k];
+        return (j != null && j < r.length) ? String(r[j] || "").trim() : "";
+      }
+      var nama = ambil("nama");
+      if (!nama) return;
+      hasil.push({ nama: nama, nis: ambil("nis"), jk: ambil("jk") });
+    });
+    return validasiSiswa(hasil);
+  }
+
+  function gantiTeksSel(seg, teksBaru) {
+    var regex = /<w:t[^>]*>[\s\S]*?<\/w:t>/g;
+    var hasil = "", terakhir = 0, m, pertama = true;
+    while ((m = regex.exec(seg)) !== null) {
+      hasil += seg.slice(terakhir, m.index);
+      var tagBuka = m[0].slice(0, m[0].indexOf(">") + 1);
+      hasil += tagBuka + (pertama ? escXml(teksBaru) : "") + "</w:t>";
+      pertama = false;
+      terakhir = m.index + m[0].length;
+    }
+    hasil += seg.slice(terakhir);
+    return hasil;
+  }
+
+  /* Isi baris Rekapitulasi (B15) dari daftar siswa: kloning baris sampel
+     pertama tabel yang berkepala "Nama Peserta Didik", isi No + Nama tiap
+     siswa, buang baris sampel lama. Berbasis string agar byte lain pada
+     XML tidak berubah; bila struktur tak dikenal, XML asli dikembalikan. */
+  function isiSiswaXml(xml, siswa) {
+    try {
+      if (!siswa || !siswa.length) return xml;
+      var idxNama = xml.indexOf("Nama Peserta Didik");
+      if (idxNama < 0) return xml;
+      var awalTbl = xml.lastIndexOf("<w:tbl>", idxNama);
+      if (awalTbl < 0) {
+        var cocok = null, reTbl = /<w:tbl(\s[^>]*)?>/g, mm;
+        while ((mm = reTbl.exec(xml)) !== null) {
+          if (mm.index < idxNama) cocok = mm; else break;
+        }
+        if (!cocok) return xml;
+        awalTbl = cocok.index;
+      }
+      var akhirTbl = xml.indexOf("</w:tbl>", idxNama);
+      if (akhirTbl < 0) return xml;
+      var seg = xml.slice(awalTbl, akhirTbl);
+      var baris = [], pos = 0, mulai;
+      while ((mulai = seg.indexOf("<w:tr>", pos)) >= 0) {
+        var selesai = seg.indexOf("</w:tr>", mulai);
+        if (selesai < 0) return xml;
+        baris.push([mulai, selesai + 7]);
+        pos = selesai + 7;
+      }
+      if (baris.length < 2) return xml;
+      var templat = seg.slice(baris[1][0], baris[1][1]);
+      var keluar = "";
+      siswa.forEach(function (s, i) {
+        var baru = templat;
+        var selPos = [], p2 = 0, m2;
+        while ((m2 = baru.indexOf("<w:tc>", p2)) >= 0) {
+          var s2 = baru.indexOf("</w:tc>", m2);
+          if (s2 < 0) break;
+          selPos.push([m2, s2 + 7]);
+          p2 = s2 + 7;
+        }
+        if (selPos.length < 2) { keluar += baru; return; }
+        var teksSel = [String(i + 1), s.nama];
+        for (var k2 = 1; k2 >= 0; k2--) {
+          var segSel = baru.slice(selPos[k2][0], selPos[k2][1]);
+          baru = baru.slice(0, selPos[k2][0]) + gantiTeksSel(segSel, teksSel[k2]) + baru.slice(selPos[k2][1]);
+        }
+        keluar += baru;
+      });
+      var segBaru = seg.slice(0, baris[1][0]) + keluar + seg.slice(baris[baris.length - 1][1]);
+      return xml.slice(0, awalTbl) + segBaru + xml.slice(akhirTbl);
+    } catch (e) { return xml; }
+  }
+
   function isiTeksXml(xml, data) {
     var reps = [
       [/\[ISI DATA: Nama Lengkap Guru[^\]]*\]/g, data.nama_guru],
@@ -170,6 +317,16 @@
       zip.file(namaFileXml[i0], isiTeksXml(xml0, data));
     }
 
+    // 1b) Data siswa (bila diimpor): baris Rekapitulasi (B15) + total
+    //     peserta didik pada kehadiran Jurnal Mengajar Harian
+    var daftarSiswa = validasiSiswa((data && data.siswa) || []);
+    if (daftarSiswa.length) {
+      var xmlSiswa = await zip.file("word/document.xml").async("string");
+      xmlSiswa = xmlSiswa.split("dari ..... peserta didik").join("dari " + daftarSiswa.length + " peserta didik");
+      xmlSiswa = isiSiswaXml(xmlSiswa, daftarSiswa);
+      zip.file("word/document.xml", xmlSiswa);
+    }
+
     // 2) Halaman pengesahan + gambar (bila belum ada)
     var docXml = await zip.file("word/document.xml").async("string");
     var adaGambar = imgs && (imgs.ttd_guru || imgs.ttd_kepala || imgs.cap_sekolah);
@@ -223,6 +380,9 @@
 
   global.buatDocxTerisi = buatDocxTerisi;
   global.isiTeksXmlBrowser = isiTeksXml;
+  global.uraiSiswaBrowser = uraiSiswa;
+  global.isiSiswaXmlBrowser = isiSiswaXml;
+  global.validasiSiswaBrowser = validasiSiswa;
   global.JUDUL_TTD_BROWSER = JUDUL_TTD;
 
   /* ----------------------------- Antarmuka browser ----------------------------- */
@@ -303,9 +463,61 @@
     $("hitung").textContent = document.querySelectorAll(".dev:checked").length + " dokumen dipilih.";
   }
 
+  var siswaState = [];
+
+  function perbaruiInfoSiswa() {
+    var el = $("siswaInfo");
+    if (!el) return;
+    if (siswaState.length) {
+      el.textContent = "Terbaca " + siswaState.length + " siswa (pertama: " + siswaState[0].nama + "). Nama akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat.";
+    } else {
+      el.textContent = "Belum ada data siswa. Nama hasil impor akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat; data hanya tersimpan di browser ini.";
+    }
+  }
+
+  function simpanSiswaWeb() {
+    try { localStorage.setItem("dataSiswaWeb", JSON.stringify(siswaState)); } catch (e) { /* abaikan */ }
+    perbaruiInfoSiswa();
+  }
+
+  function pasangSiswaUI() {
+    try { siswaState = validasiSiswa(JSON.parse(localStorage.getItem("dataSiswaWeb") || "[]")); } catch (e) { siswaState = []; }
+    var teks = $("siswa_teks");
+    if (teks) {
+      teks.value = siswaState.map(function (s) {
+        return s.nis ? (s.nama + "," + s.nis + (s.jk ? "," + s.jk : "")) : s.nama;
+      }).join("\n");
+    }
+    perbaruiInfoSiswa();
+    var btn = $("btnSiswa");
+    if (btn) btn.addEventListener("click", function () {
+      siswaState = uraiSiswa(teks ? teks.value : "");
+      simpanSiswaWeb();
+    });
+    var btnK = $("btnSiswaKosong");
+    if (btnK) btnK.addEventListener("click", function () {
+      siswaState = [];
+      if (teks) teks.value = "";
+      simpanSiswaWeb();
+    });
+    var berkas = $("siswa_file");
+    if (berkas) berkas.addEventListener("change", function () {
+      var f = berkas.files && berkas.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        if (teks) teks.value = String(reader.result || "");
+        siswaState = uraiSiswa(teks ? teks.value : "");
+        simpanSiswaWeb();
+      };
+      reader.readAsText(f);
+    });
+  }
+
   function pasangUI() {
     $("btnPdf").addEventListener("click", buatPdf);
     bangunKatalogUI();
+    pasangSiswaUI();
     try {
       var simpanan = JSON.parse(localStorage.getItem("dataGuruWeb") || "{}");
       KOLOM_DATA.forEach(function (k) { if (simpanan[k]) $(k).value = simpanan[k]; });
@@ -337,6 +549,7 @@
       if (!dipilih.length) { status.innerHTML = '<span class="err">Centang dulu minimal 1 perangkat.</span>'; return; }
       var data = {};
       KOLOM_DATA.forEach(function (k) { data[k] = ($(k).value || "").trim(); });
+    data.siswa = siswaState;
       if (!data.nama_sekolah || !data.nama_guru) {
         status.innerHTML = '<span class="err">Nama sekolah dan nama guru wajib diisi.</span>'; return;
       }
@@ -528,6 +741,7 @@
     if (!dipilih.length) { status.innerHTML = '<span class="err">Centang dulu minimal 1 perangkat.</span>'; return; }
     var data = {};
     KOLOM_DATA.forEach(function (k) { data[k] = ($(k).value || "").trim(); });
+    data.siswa = siswaState;
     if (!data.nama_sekolah || !data.nama_guru) {
       status.innerHTML = '<span class="err">Nama sekolah dan nama guru wajib diisi.</span>'; return;
     }

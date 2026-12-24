@@ -3,5 +3,7 @@ __pycache__/
 
 # Data pribadi guru/sekolah (diisi sekali via input_data_guru.py)
 generator/data_sekolah.json
+# Data pribadi peserta didik (impor sekali via impor_siswa.py / halaman web)
+generator/data_siswa.json
 generator/assets/*
 !generator/assets/.gitkeep

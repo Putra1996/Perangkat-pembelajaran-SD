@@ -34,6 +34,10 @@ def periksa(path, stats, viol):
     pars = list(doc.paragraphs)
     # ---- Heading 1 sequence
     h1 = [p.text.strip() for p in pars if p.style and p.style.name == "Heading 1"]
+    # Halaman pengesahan (hanya muncul bila data sekolah terisi) bukan
+    # bagian dari urutan A/B1..B16 -- abaikan agar audit atas dokumen
+    # terisi tidak melaporkan pelanggaran semu.
+    h1 = [t for t in h1 if not t.upper().startswith("HALAMAN PENGESAHAN")]
     pref = []
     for h in h1:
         m = re.match(r"^([A-Z]\d*)\.\s", h)

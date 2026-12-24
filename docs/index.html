@@ -13,6 +13,7 @@
   @media(max-width:640px){.grid{grid-template-columns:1fr}}
   label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#2a475f}
   input[type=text],input[type=file]{width:100%;padding:10px 11px;border:1.5px solid #bfd0dd;border-radius:8px;font-size:14.5px;background:#fbfdff}
+  textarea{width:100%;padding:10px 11px;border:1.5px solid #bfd0dd;border-radius:8px;font-size:14.5px;background:#fbfdff;font-family:inherit}
   input:focus{outline:2px solid #2E75B6;border-color:#2E75B6}
   .hint{font-size:12px;color:#71879b;margin-top:4px}
   .thumbs{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
@@ -64,6 +65,14 @@
       <div><label>Kota tanda tangan</label><input type="text" id="kota_tanda_tangan" placeholder="mis. Cilacap"></div>
       <div><label>Tanggal tanda tangan</label><input type="text" id="tanggal_tanda_tangan" placeholder="mis. 15 Juli 2026"></div>
     </div>
+    <label style="margin-top:16px">Data Siswa — impor sekali, terisi otomatis di semua dokumen</label>
+    <input type="file" id="siswa_file" accept=".csv,.txt,text/csv,text/plain">
+    <textarea id="siswa_teks" rows="4" placeholder="Tempel daftar siswa: satu nama per baris, atau CSV nama,nis,jk — contoh: Budi Santoso,12345,L"></textarea>
+    <div class="quick" style="margin-top:8px">
+      <button type="button" id="btnSiswa">Muat Data Siswa dari Teks</button>
+      <button type="button" id="btnSiswaKosong">Kosongkan Data Siswa</button>
+    </div>
+    <div class="hint" id="siswaInfo">Belum ada data siswa.</div>
   </section>
 
   <section class="card"><h2>2 · Tanda Tangan &amp; Cap Sekolah</h2>
@@ -107,6 +116,6 @@
 <div id="pdfArea"></div>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js"></script>
-<script src="catalog.js?v=20261224-10"></script>
-<script src="app.js?v=20261224-10"></script>
+<script src="catalog.js?v=20261224-11"></script>
+<script src="app.js?v=20261224-11"></script>
 </body></html>
