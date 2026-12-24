@@ -11,6 +11,7 @@ tanda tangan kepala sekolah, dan cap sekolah, lalu daftar centang semua
 perangkat (PJOK, PAI, Guru Kelas I-VI per mata pelajaran, Bahasa Inggris,
 Bahasa Jawa, Kokurikuler, KKA). Pilihan dibuatkan dokumen .docx yang
 terisi lengkap (termasuk halaman pengesahan) dan diunduh sebagai ZIP.
+Opsional: format PDF (butuh LibreOffice terpasang) lewat pilihan format di formulir.
 
 Data yang dikirim hanya diproses sementara di folder temp dan dihapus
 setelah unduhan selesai; tidak ditulis ke data_sekolah.json.
@@ -21,6 +22,8 @@ import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -39,6 +42,30 @@ import build_guru as _build_guru
 GEN_LOCK = threading.Lock()
 MAKS_BODY = 40 * 1024 * 1024  # 40 MB (termasuk gambar base64)
 EKSTENSI_OK = {".png", ".jpg", ".jpeg"}
+
+PESAN_TANPA_LO = ("Konversi PDF membutuhkan LibreOffice, tetapi programnya tidak ditemukan "
+                 "di komputer ini. Pasang LibreOffice (https://www.libreoffice.org) lalu "
+                 "jalankan ulang web_app.py — atau gunakan versi situs GitHub Pages "
+                 "(tombol Cetak/Simpan sebagai PDF) yang tidak butuh instalasi.")
+FORMAT_OK = {"docx", "pdf", "both"}
+
+
+def _cari_soffice():
+    return shutil.which("soffice") or shutil.which("libreoffice")
+
+
+def _konversi_pdf(docx_path, outdir, soffice, profil_dir):
+    """Konversi satu .docx menjadi .pdf lewat LibreOffice headless; kembalikan path PDF."""
+    perintah = [soffice, "--headless",
+                "-env:UserInstallation=file://" + profil_dir,
+                "--convert-to", "pdf", "--outdir", outdir, docx_path]
+    hasil = subprocess.run(perintah, capture_output=True, text=True, timeout=600)
+    pdf = os.path.join(outdir,
+                       os.path.splitext(os.path.basename(docx_path))[0] + ".pdf")
+    if hasil.returncode != 0 or not os.path.exists(pdf):
+        rincian = (hasil.stderr or hasil.stdout or "").strip().replace("\n", " ")[:300]
+        raise RuntimeError(f"konversi PDF gagal untuk {os.path.basename(docx_path)}: {rincian}")
+    return pdf
 
 # ---------------------------------------------------------------- katalog ---
 _ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6}
@@ -128,7 +155,7 @@ HTML = r"""<!DOCTYPE html>
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
   @media(max-width:640px){.grid{grid-template-columns:1fr}}
   label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#2a475f}
-  input[type=text],input[type=file]{width:100%;padding:10px 11px;border:1.5px solid #bfd0dd;border-radius:8px;font-size:14.5px;background:#fbfdff}
+  input[type=text],input[type=file],select{width:100%;padding:10px 11px;border:1.5px solid #bfd0dd;border-radius:8px;font-size:14.5px;background:#fbfdff}
   input:focus{outline:2px solid #2E75B6;border-color:#2E75B6}
   .hint{font-size:12px;color:#71879b;margin-top:4px}
   .thumbs{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
@@ -193,6 +220,15 @@ HTML = r"""<!DOCTYPE html>
   </section>
 
   <section class="card aksi">
+    <div style="text-align:left;max-width:520px;margin:0 auto 12px">
+      <label for="format">Format unduhan</label>
+      <select id="format" name="format">
+        <option value="docx">DOCX (.zip)</option>
+        <option value="pdf">PDF (.zip) — butuh LibreOffice</option>
+        <option value="both">DOCX + PDF (.zip) — butuh LibreOffice</option>
+      </select>
+      <p class="hint" id="hintPdf">PDF dibuat di komputer ini dengan LibreOffice. Bila LibreOffice belum terpasang, pilihan PDF dinonaktifkan otomatis — gunakan DOCX, atau tombol PDF di versi situs GitHub Pages.</p>
+    </div>
     <button id="btnBuat" type="submit">Buat &amp; Unduh Perangkat (.zip)</button>
     <div id="status"></div>
     <div class="hint">Pembuatan bisa memakan waktu beberapa detik s.d. ±1 menit untuk banyak dokumen — mohon tunggu dan jangan tutup halaman.</div>
@@ -222,6 +258,13 @@ GROUPS.forEach((g, gi) => {
   d.appendChild(box); kat.appendChild(d);
 });
 document.getElementById('total').textContent = totalSemua;
+fetch('/api/status').then(r => r.json()).then(st => {
+  if (!st.pdf) {
+    const f = document.getElementById('format');
+    [...f.options].forEach(o => { if (o.value !== 'docx') o.disabled = true; });
+    document.getElementById('hintPdf').textContent = 'PDF tidak tersedia: LibreOffice tidak ditemukan di komputer ini. Unduh DOCX, atau gunakan tombol “Cetak/Simpan sebagai PDF” di versi situs GitHub Pages.';
+  }
+}).catch(() => {});
 function hitung(){ document.getElementById('hitung').textContent = document.querySelectorAll('.dev:checked').length + ' dokumen dipilih.'; }
 hitung();
 document.querySelectorAll('[data-pilih]').forEach(btn => btn.addEventListener('click', () => {
@@ -259,12 +302,12 @@ document.getElementById('form').addEventListener('submit', async ev => {
     .forEach(k => data[k] = document.getElementById(k).value.trim());
   if (!data.nama_sekolah || !data.nama_guru) { status.innerHTML = '<span class="err">Nama sekolah dan nama guru wajib diisi.</span>'; return; }
   btn.disabled = true;
-  status.textContent = 'Menyiapkan ' + dipilih.length + ' dokumen… (mengunggah gambar & membuat .docx)';
+  status.textContent = 'Menyiapkan ' + dipilih.length + ' dokumen… (mengunggah gambar, membuat .docx' + (document.getElementById('format').value !== 'docx' ? ' & mengonversi PDF (bisa agak lama)' : '') + ')';
   try {
     const images = {};
     for (const k of ['ttd_guru','ttd_kepala','cap_sekolah']) { const v = await bacaBerkas(k); if (v) images[k] = v; }
     const resp = await fetch('/generate', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({data, images, selected: dipilih})});
+      body: JSON.stringify({data, images, selected: dipilih, format: document.getElementById('format').value})});
     if (!resp.ok) {
       let pesan = 'Gagal membuat dokumen (HTTP ' + resp.status + ')';
       try { pesan = (await resp.json()).error || pesan; } catch(e) {}
@@ -274,7 +317,7 @@ document.getElementById('form').addEventListener('submit', async ev => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'perangkat-pembelajaran-terisi.zip';
     document.body.appendChild(a); a.click(); a.remove();
-    status.innerHTML = '<span class="ok">Selesai — ZIP berisi ' + dipilih.length + ' dokumen terunduh. Selamat memakai!</span>';
+    status.innerHTML = '<span class="ok">Selesai — ZIP berisi dokumen terunduh. Selamat memakai!</span>';
   } catch (e) {
     status.innerHTML = '<span class="err">Gagal: ' + e.message + '</span>';
   } finally { btn.disabled = false; }
@@ -311,7 +354,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/devices":
             self._json(200, {"groups": GROUPS, "total": len(GENERATORS)})
         elif self.path == "/api/status":
-            self._json(200, {"ok": True, "total": len(GENERATORS)})
+            self._json(200, {"ok": True, "total": len(GENERATORS), "pdf": bool(_cari_soffice())})
         else:
             self._json(404, {"error": "tidak ditemukan"})
 
@@ -339,17 +382,24 @@ class Handler(BaseHTTPRequestHandler):
         if not selected:
             self._json(400, {"error": "Belum ada perangkat yang dipilih."})
             return
+        fmt = str(payload.get("format") or "docx").strip().lower()
+        if fmt not in FORMAT_OK:
+            self._json(400, {"error": "Format tidak dikenal (pilih docx/pdf/both)."})
+            return
+        if fmt != "docx" and not _cari_soffice():
+            self._json(400, {"error": PESAN_TANPA_LO})
+            return
         try:
-            isi_zip = self._buat_zip(data, images, selected)
+            isi_zip, nama_zip = self._buat_zip(data, images, selected, fmt)
         except Exception as e:
             traceback.print_exc()
             self._json(500, {"error": f"Gagal membuat dokumen: {e}"})
             return
         self._kirim(200, isi_zip, "application/zip", {
-            "Content-Disposition": 'attachment; filename="perangkat-pembelajaran-terisi.zip"',
+            "Content-Disposition": f'attachment; filename="{nama_zip}"',
         })
 
-    def _buat_zip(self, data, images, selected):
+    def _buat_zip(self, data, images, selected, fmt="docx"):
         with GEN_LOCK:
             with tempfile.TemporaryDirectory(prefix="perangkat-web-") as td:
                 cfg = {k: str(data.get(k, "") or "").strip() for k in KOLOM}
@@ -382,11 +432,28 @@ class Handler(BaseHTTPRequestHandler):
                         os.environ.pop("SEKOLAH_CONFIG_PATH", None)
                     else:
                         os.environ["SEKOLAH_CONFIG_PATH"] = sebelumnya
+                entri = []  # (path di disk, nama di zip)
+                if fmt in ("docx", "both"):
+                    entri += [(os.path.join(td, n), n) for n in selected]
+                if fmt in ("pdf", "both"):
+                    soffice = _cari_soffice()
+                    if not soffice:
+                        raise RuntimeError(PESAN_TANPA_LO)
+                    profil = os.path.join(td, "lo_profil")
+                    pdfdir = os.path.join(td, "pdf")
+                    os.makedirs(profil, exist_ok=True)
+                    os.makedirs(pdfdir, exist_ok=True)
+                    for nama in selected:
+                        pdf = _konversi_pdf(os.path.join(td, nama), pdfdir, soffice, profil)
+                        entri.append((pdf, os.path.splitext(nama)[0] + ".pdf"))
+                nama_zip = {"docx": "perangkat-pembelajaran-terisi.zip",
+                            "pdf": "perangkat-pembelajaran-terisi-pdf.zip",
+                            "both": "perangkat-pembelajaran-terisi-docx-pdf.zip"}[fmt]
                 buffer = io.BytesIO()
                 with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
-                    for nama in selected:
-                        zf.write(os.path.join(td, nama), arcname=nama)
-                return buffer.getvalue()
+                    for path_disk, arc in entri:
+                        zf.write(path_disk, arcname=arc)
+                return buffer.getvalue(), nama_zip
 
 
 def main():
