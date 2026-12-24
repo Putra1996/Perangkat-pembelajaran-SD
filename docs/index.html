@@ -32,11 +32,12 @@
   .err{color:#b3261e} .ok{color:#137333}
   footer{text-align:center;color:#71879b;font-size:12.5px;padding:0 16px 26px}
   #btnPdf{background:#fff;color:#2E75B6;border:2px solid #2E75B6;font-size:15px;padding:10px 18px;width:100%;margin-top:10px}
-  #pdfArea{position:absolute;left:-99999px;top:0;width:816px}
+  #pdfArea{position:absolute;left:0;top:0;width:816px;visibility:hidden;pointer-events:none}
+  #pdfArea.pdf-tampil{position:static!important;visibility:visible!important;pointer-events:auto!important;width:auto!important}
   @page{size:Letter;margin:0}
   @media print{
     body>*:not(#pdfArea){display:none!important}
-    #pdfArea{position:static!important;left:auto!important;width:auto!important;display:block!important}
+    #pdfArea{position:static!important;left:auto!important;width:auto!important;display:block!important;visibility:visible!important}
     #pdfArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .docx-wrapper{background:transparent!important;padding:0!important}
     .docx-wrapper section{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}
@@ -92,7 +93,7 @@
     <button id="btnBuat" type="submit">Buat &amp; Unduh Perangkat (.docx ZIP)</button>
     <button id="btnPdf" type="button">Cetak / Simpan sebagai PDF</button>
     <div id="status"></div>
-    <div class="hint">Pembuatan dokumen dilakukan langsung di browser Anda dari templat perangkat di repo ini — data dan gambar tidak dikirim ke server mana pun. Untuk banyak dokumen bisa memakan waktu beberapa puluh detik. Untuk PDF: dokumen terpilih dirender lalu dialog cetak terbuka — pilih printer tujuan <b>“Simpan sebagai PDF”</b>; semua dokumen terpilih menjadi satu berkas PDF (disarankan memakai Chrome/Edge).</div>
+    <div class="hint">Pembuatan dokumen dilakukan langsung di browser Anda dari templat perangkat di repo ini — data dan gambar tidak dikirim ke server mana pun. Untuk banyak dokumen bisa memakan waktu beberapa puluh detik. Untuk PDF: dokumen terpilih dirender di jendela baru khusus cetak lalu dialog cetak terbuka dari jendela itu — pilih printer tujuan <b>“Simpan sebagai PDF”</b>; semua dokumen terpilih menjadi satu berkas PDF (disarankan memakai Chrome/Edge). Bila jendela baru tidak terbuka, izinkan popup untuk situs ini lalu coba lagi.</div>
   </section>
 </form>
 </main>

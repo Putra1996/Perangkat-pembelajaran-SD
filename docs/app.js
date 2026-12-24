@@ -374,9 +374,7 @@
   /* ----------------------------- Pembuatan PDF (cetak) ----------------------------- */
   var judulAsliPdf = null;
 
-  function setUkuranPagePdf() {
-    var st = document.getElementById("pdfPageSize");
-    if (st) st.remove();
+  function ukuranPagePdf() {
     var teks = "Letter";
     var sec = document.querySelector("#pdfArea .docx-wrapper section");
     if (sec) {
@@ -388,18 +386,52 @@
                (parseFloat(mh[1]) * 25.4 / 72).toFixed(1) + "mm";
       }
     }
+    return teks;
+  }
+
+  function setUkuranPagePdf() {
+    var st = document.getElementById("pdfPageSize");
+    if (st) st.remove();
     st = document.createElement("style");
     st.id = "pdfPageSize";
-    st.textContent = "@page{size:" + teks + ";margin:0}";
+    st.textContent = "@page{size:" + ukuranPagePdf() + ";margin:0}";
     document.head.appendChild(st);
   }
 
   function bersihPdf() {
     var area = $("pdfArea");
-    if (area) area.innerHTML = "";
+    if (area) { area.innerHTML = ""; area.classList.remove("pdf-tampil"); }
     var st = document.getElementById("pdfPageSize");
     if (st) st.remove();
     if (judulAsliPdf) { document.title = judulAsliPdf; judulAsliPdf = null; }
+  }
+
+  /* CSS tambahan apa pun yang disuntikkan docx-preview ke <body> halaman ini
+     dikumpulkan agar ikut ke jendela cetak (selebihnya CSS docx-preview sudah
+     berada di dalam area render sebagai elemen <style>). */
+  function kumpulkanCssDocx() {
+    var terlihat = {}, daftar = [];
+    var styles = document.body ? document.body.querySelectorAll("style") : [];
+    Array.prototype.forEach.call(styles, function (st) {
+      var t = st.textContent || "";
+      if (t && !terlihat[t]) { terlihat[t] = true; daftar.push(t); }
+    });
+    return daftar.join("\n");
+  }
+
+  function bangunHtmlCetak(area) {
+    var css =
+      "html,body{margin:0;padding:0;background:#fff}" +
+      "@page{size:" + ukuranPagePdf() + ";margin:0}" +
+      ".docx-wrapper{background:transparent!important;padding:0!important;align-items:flex-start!important}" +
+      ".docx-wrapper>section.docx{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}" +
+      ".docx-wrapper>section.docx:last-child{page-break-after:auto;break-after:auto}" +
+      "@media print{.docx-wrapper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
+    return "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"utf-8\">" +
+      "<title>Perangkat Pembelajaran</title>" +
+      "<style>" + kumpulkanCssDocx() + "</style>" +
+      "<style>" + css + "</style>" +
+      "</head><body>" + area.innerHTML + "</body></html>";
   }
 
   async function buatPdf() {
@@ -416,6 +448,13 @@
     if (!global.docx || !global.docx.renderAsync) {
       status.innerHTML = '<span class="err">Pustaka PDF (docx-preview) belum termuat. Periksa koneksi internet lalu muat ulang halaman.</span>'; return;
     }
+    /* Jendela cetak dibuka SEKARANG, masih dalam gesture klik, agar tidak
+       diblokir popup-blocker. Mencetak dari DOM off-screen halaman utama
+       terbukti menghasilkan PDF kosong di Chrome (konten di luar viewport
+       tidak ter-raster ke PDF), karena itu pencetakan dilakukan dari jendela
+       khusus yang hanya berisi hasil render pada posisi normal. */
+    var win = null;
+    try { win = window.open("", "_blank"); } catch (e) { win = null; }
     try { localStorage.setItem("dataGuruWeb", JSON.stringify(data)); } catch (e) { /* abaikan */ }
     btn.disabled = true; btnPdf.disabled = true;
     try {
@@ -425,25 +464,67 @@
         ttd_kepala: await ambilGambar("ttd_kepala"),
         cap_sekolah: await ambilGambar("cap_sekolah")
       };
+      if (win) {
+        try {
+          win.document.open();
+          win.document.write("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Perangkat Pembelajaran</title></head><body style=\"font-family:system-ui,sans-serif;padding:24px\">Menyiapkan dokumen PDF…</body></html>");
+          win.document.close();
+        } catch (e) { win = null; }
+      }
       var area = $("pdfArea");
       area.innerHTML = "";
       for (var i = 0; i < dipilih.length; i++) {
         status.textContent = "Merender PDF " + (i + 1) + "/" + dipilih.length + ": " + dipilih[i] + " …";
         var template = await ambilTemplate(dipilih[i]);
         var hasil = await buatDocxTerisi(template, data, imgs);
-        await global.docx.renderAsync(hasil.slice().buffer, area, document.body, {
+        /* PENTING: docx-preview mengosongkan styleContainer dan bodyContainer
+           pada setiap render. Jangan pernah oper document.body sebagai
+           styleContainer — seluruh isi halaman ikut terhapus dan #pdfArea
+           tercabut dari dokumen (inilah penyebab PDF kosong sebelumnya).
+           Setiap dokumen dirender ke wadah sendiri agar hasil render
+           beberapa dokumen tidak saling menghapus. */
+        var perakit = document.createElement("div");
+        area.appendChild(perakit);
+        await global.docx.renderAsync(hasil.slice().buffer, perakit, undefined, {
           inWrapper: true, ignoreWidth: false, ignoreHeight: false,
           breakPages: true, className: "docx", useBase64URL: true
         });
       }
-      setUkuranPagePdf();
-      judulAsliPdf = document.title;
-      document.title = "Perangkat Pembelajaran";
-      status.innerHTML = '<span class="ok">Membuka dialog cetak — pilih “Simpan sebagai PDF” untuk menyimpan berkasnya.</span>';
-      setTimeout(function () { window.print(); }, 80);
+      if (win && !win.closed) {
+        status.innerHTML = '<span class="ok">Membuka dialog cetak di jendela baru — pilih “Simpan sebagai PDF” untuk menyimpan berkasnya.</span>';
+        var htmlCetak = bangunHtmlCetak(area);
+        win.document.open();
+        win.document.write(htmlCetak);
+        win.document.close();
+        try {
+          var imgsWin = win.document.images;
+          await Promise.race([
+            Promise.all(Array.prototype.map.call(imgsWin, function (im) {
+              return (im && im.decode) ? im.decode().catch(function () {}) : Promise.resolve();
+            })),
+            new Promise(function (r) { setTimeout(r, 3000); })
+          ]);
+        } catch (e) { /* lanjut saja */ }
+        await new Promise(function (r) { setTimeout(r, 200); });
+        try { win.focus(); } catch (e) { /* abaikan */ }
+        win.onafterprint = function () { bersihPdf(); try { win.close(); } catch (e) { /* abaikan */ } };
+        try { win.print(); } catch (e) {
+          status.innerHTML = '<span class="err">Gagal membuka dialog cetak: ' + (e && e.message ? e.message : e) + '</span>';
+        }
+      } else {
+        /* Fallback (popup diblokir / jendela ditutup pengguna): tampilkan area
+           render di layout normal halaman ini, lalu cetak dari halaman utama. */
+        setUkuranPagePdf();
+        judulAsliPdf = document.title;
+        document.title = "Perangkat Pembelajaran";
+        area.classList.add("pdf-tampil");
+        status.innerHTML = '<span class="ok">Jendela baru tidak tersedia — membuka dialog cetak dari halaman ini. Pilih “Simpan sebagai PDF”.</span>';
+        setTimeout(function () { window.print(); }, 300);
+      }
     } catch (e) {
       status.innerHTML = '<span class="err">Gagal membuat PDF: ' + (e && e.message ? e.message : e) + '</span>';
       bersihPdf();
+      if (win && !win.closed) { try { win.close(); } catch (err) { /* abaikan */ } }
     } finally {
       btn.disabled = false; btnPdf.disabled = false;
     }
