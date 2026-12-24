@@ -426,7 +426,13 @@
       ".docx-wrapper{background:transparent!important;padding:0!important;align-items:flex-start!important}" +
       ".docx-wrapper>section.docx{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}" +
       ".docx-wrapper>section.docx:last-child{page-break-after:auto;break-after:auto}" +
-      "@media print{.docx-wrapper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
+      /* Chrome gagal mem-fragmentasi kontainer flex (display:flex dari
+         docx-preview) saat mencetak: halaman bisa keluar kosong. Paksa
+         layout block khusus media cetak. */
+      "@media print{" +
+      ".docx-wrapper{display:block!important}" +
+      "section.docx{display:block!important;height:auto!important;min-height:0!important}" +
+      ".docx-wrapper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
     return "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"utf-8\">" +
       "<title>Perangkat Pembelajaran</title>" +
       "<style>" + kumpulkanCssDocx() + "</style>" +
@@ -497,12 +503,18 @@
         win.document.write(htmlCetak);
         win.document.close();
         try {
-          var imgsWin = win.document.images;
           await Promise.race([
-            Promise.all(Array.prototype.map.call(imgsWin, function (im) {
-              return (im && im.decode) ? im.decode().catch(function () {}) : Promise.resolve();
-            })),
-            new Promise(function (r) { setTimeout(r, 3000); })
+            (async function () {
+              if (win.document.readyState !== "complete") {
+                await new Promise(function (res) { win.addEventListener("load", res, { once: true }); });
+              }
+              var imgsWin = win.document.images;
+              await Promise.all(Array.prototype.map.call(imgsWin, function (im) {
+                return (im && im.decode) ? im.decode().catch(function () {}) : Promise.resolve();
+              }));
+              if (win.document.fonts && win.document.fonts.ready) await win.document.fonts.ready;
+            })(),
+            new Promise(function (r) { setTimeout(r, 4000); })
           ]);
         } catch (e) { /* lanjut saja */ }
         await new Promise(function (r) { setTimeout(r, 200); });
