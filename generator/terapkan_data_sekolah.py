@@ -27,6 +27,8 @@ from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
 
+from docx_builder import kunci_layout_fixed
+
 JUDUL_TTD = "HALAMAN PENGESAHAN DAN TANDA TANGAN"
 
 
@@ -119,6 +121,7 @@ def tambah_halaman_ttd(doc, cfg):
     tabel = doc.add_table(rows=1, cols=2)
     tabel.style = 'Table Grid'
     tabel.autofit = False
+    kunci_layout_fixed(tabel)
     for idx in (0, 1):
         tabel.columns[idx].width = Cm(7.75)
     sel0, sel1 = tabel.rows[0].cells

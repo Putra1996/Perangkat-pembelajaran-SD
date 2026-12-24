@@ -441,7 +441,8 @@
          di dasar section agar tetap di tempatnya pada layout block. */
       "@media print{" +
       ".docx-wrapper{display:block!important}" +
-      ".docx-wrapper table{max-width:100%!important;margin-left:auto!important;margin-right:auto!important}" +
+      ".docx-wrapper table{table-layout:fixed!important;max-width:100%!important;margin-left:auto!important;margin-right:auto!important}" +
+      ".docx-wrapper td,.docx-wrapper th{overflow-wrap:anywhere!important}" +
       "section.docx{display:block!important;height:calc(" + hMm + " - 1mm)!important;min-height:0!important;" +
       "padding-bottom:calc(3cm - 1mm)!important;overflow:hidden!important;" +
       "break-inside:avoid!important;page-break-inside:avoid!important}" +
@@ -454,26 +455,57 @@
       "</head><body>" + area.innerHTML + "</body></html>";
   }
 
-  /* Sesuaikan section yang isinya meluap dari kotaknya: ukur tiap section
-     pada layout layar jendela cetak (tinggi dipaksa = min-height halamannya),
-     lalu perkecil section meluap dengan zoom proporsional agar pas satu
-     halaman. Ini menutup selisih pengukuran pagination pustaka vs layout
-     nyata per halaman (terutama tabel) tanpa memotong teks: halaman yang
-     meluap hanya diperkecil beberapa persen. */
+  /* Sesuaikan section yang meluap dari halamannya sebelum mencetak.
+     Pengukuran dilakukan pada EMULASI layout cetak yang sama persis dengan
+     @media print (wrapper & section block, tinggi section dikunci setinggi
+     halaman, footer absolut, tabel table-layout fixed): suntikkan <style>
+     emulasi, ukur scrollHeight vs clientHeight tiap section, lalu cabut
+     emulasi sebelum print(). Pengukuran pada layout layar biasa (flex)
+     TIDAK dapat dipakai: tingginya berbeda dari layout cetak sehingga
+     menghasilkan zoom keliru (terbukti mengecilkan halaman padat sampai
+     50% di pojok kiri atas pada versi sebelumnya).
+     Section yang meluap diperkecil proporsional dengan zoom (dibatasi
+     minimum 0,7) dan dibuat rata tengah; bila peluapannya lebih besar dari
+     itu, section dibiarkan mengalir ke halaman berikut (tinggi auto,
+     overflow visible) agar tidak ada teks yang terpotong. */
   function sesuaikanSectionMelimpah(doc) {
+    var el = null;
     try {
-      var view = doc.defaultView || window;
+      var bagianUk = ukuranPagePdf().split(" ");
+      var wMm = (bagianUk.length === 2 && /mm$/.test(bagianUk[0])) ? parseFloat(bagianUk[0]) : 215.9;
+      var hMm = (bagianUk.length === 2 && /mm$/.test(bagianUk[1])) ? parseFloat(bagianUk[1]) : 279.4;
+      var mmPx = 96 / 25.4;
+      var lebarPx = Math.round(wMm * mmPx);
+      var tinggiPx = Math.round((hMm - 1) * mmPx);
+      var prefiks = (doc === document) ? "#pdfArea " : "";
+      var cssEmu =
+        prefiks + ".docx-wrapper{display:block!important;padding:0!important;margin:0!important;width:" + lebarPx + "px!important}" +
+        prefiks + "section.docx{display:block!important;position:relative!important;box-sizing:border-box!important;width:" + lebarPx + "px!important;height:" + tinggiPx + "px!important;min-height:0!important;padding-bottom:calc(3cm - 1mm)!important;overflow:visible!important;margin:0!important}" +
+        prefiks + "section.docx>footer{position:absolute!important;left:0!important;right:0!important;bottom:1.2cm!important}" +
+        prefiks + ".docx-wrapper table{table-layout:fixed!important;max-width:100%!important;margin-left:auto!important;margin-right:auto!important}" +
+        prefiks + ".docx-wrapper td,.docx-wrapper th{overflow-wrap:anywhere!important}";
+      el = doc.createElement("style");
+      el.id = "pdfEmulasiCetak";
+      el.textContent = cssEmu;
+      (doc.head || doc.documentElement).appendChild(el);
       var secs = doc.querySelectorAll("section.docx");
       Array.prototype.forEach.call(secs, function (s) {
-        var minH = parseFloat(view.getComputedStyle(s).minHeight) || 0;
-        if (!minH) return;
-        s.style.height = minH + "px";
         var need = s.scrollHeight, avail = s.clientHeight;
-        if (need > avail + 2 && avail > 0) {
-          s.style.zoom = Math.max(0.5, avail / need).toFixed(3);
+        if (!avail || need <= avail + 2) return;
+        var rasio = avail / need;
+        s.style.setProperty("margin-left", "auto", "important");
+        s.style.setProperty("margin-right", "auto", "important");
+        if (rasio >= 0.7) {
+          s.style.zoom = rasio.toFixed(3);
+        } else {
+          s.style.zoom = "0.7";
+          s.style.setProperty("height", "auto", "important");
+          s.style.setProperty("overflow", "visible", "important");
+          s.style.setProperty("min-height", "0", "important");
         }
       });
     } catch (e) { /* abaikan: lanjut cetak apa adanya */ }
+    try { if (el && el.parentNode) el.parentNode.removeChild(el); } catch (e) { /* abaikan */ }
   }
 
   async function buatPdf() {
