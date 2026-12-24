@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build semua dokumen perangkat PJOK Kelas 1-6 (Kurikulum Merdeka, TA 2026/2027)."""
 import os
-from docx_builder import generate_grade, generate_prota_prosem
+from docx_builder import generate_grade, generate_prota_prosem, generate_jurnal, generate_bahan_lkpd
 from pjok_common import CP
 from grade1 import GRADE1
 from grade2 import GRADE2
@@ -30,6 +30,12 @@ def main():
         path_pp = os.path.join(OUT, "PROTA-PROSEM_" + os.path.basename(path))
         generate_prota_prosem(g, CP, path_pp)
         print("OK:", path_pp)
+        path_j = os.path.join(OUT, "JURNAL-MENGAJAR_" + os.path.basename(path))
+        generate_jurnal(g, CP, path_j)
+        print("OK:", path_j)
+        path_b = os.path.join(OUT, "BAHAN-AJAR-LKPD_" + os.path.basename(path))
+        generate_bahan_lkpd(g, CP, path_b)
+        print("OK:", path_b)
 
 if __name__ == "__main__":
     main()

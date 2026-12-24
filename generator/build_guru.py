@@ -5,7 +5,7 @@ Bahasa Inggris Kelas III-VI, Muatan Lokal Bahasa Jawa Kelas I-VI, Kokurikuler
 Kelas I-VI, dan Koding/KA Kelas V-VI.
 Jalankan: python3 build_guru.py"""
 import os
-from docx_builder import generate_grade, generate_prota_prosem
+from docx_builder import generate_grade, generate_prota_prosem, generate_jurnal, generate_bahan_lkpd
 from guru_kelas1_bi import GRADE1_BI, CP_BI
 from guru_kelas1_mat import GRADE1_MAT, CP_MAT
 from guru_kelas1_ppkn import GRADE1_PPKN, CP_PPKN
@@ -132,3 +132,9 @@ if __name__ == "__main__":
         out_pp = os.path.join(OUT, "PROTA-PROSEM_" + name)
         generate_prota_prosem(g, cp, out_pp)
         print("OK:", out_pp)
+        out_j = os.path.join(OUT, "JURNAL-MENGAJAR_" + name)
+        generate_jurnal(g, cp, out_j)
+        print("OK:", out_j)
+        out_b = os.path.join(OUT, "BAHAN-AJAR-LKPD_" + name)
+        generate_bahan_lkpd(g, cp, out_b)
+        print("OK:", out_b)

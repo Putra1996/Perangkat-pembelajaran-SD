@@ -11,10 +11,27 @@ glosarium, dan daftar pustaka). Analisis CP (B2) disusun dalam tabel enam
 kolom: Elemen; Capaian Pembelajaran; Kompetensi yang Diharapkan; Materi
 Esensial; Kata Kerja Operasional; dan Rekomendasi Tujuan Pembelajaran —
 rumusan CP resmi tidak diubah. Selain dokumen lengkap per kelas/mata
-pelajaran, tersedia pula dokumen terpisah **PROTA & PROSEM** per kelas/mata
-pelajaran (`output/PROTA-PROSEM_*.docx`, 58 berkas) dengan sampul, identitas,
-PROTA (termasuk rekapitulasi JP Ganjil/Genap/total tahunan), dan PROSEM per
-semester, sehingga folder `output/` memuat 116 berkas .docx.
+pelajaran, tersedia pula dokumen terpisah per kelas/mata pelajaran:
+**PROTA & PROSEM** (`output/PROTA-PROSEM_*.docx`, 58 berkas) dengan sampul,
+identitas, PROTA (termasuk rekapitulasi JP Ganjil/Genap/total tahunan), dan
+PROSEM per semester; **Jurnal Mengajar Harian Guru**
+(`output/JURNAL-MENGAJAR_*.docx`, 58 berkas) dengan satu hari satu lembar per
+pertemuan — materi, tujuan, kegiatan, kehadiran, refleksi/catatan guru,
+rangkuman harian, dan tanda tangan guru/kepala sekolah (bagian mata
+pelajaran lain hari ini disediakan untuk guru kelas); serta **Bahan Ajar &
+LKPD** (`output/BAHAN-AJAR-LKPD_*.docx`, 58 berkas) berisi bahan ajar per
+unit (tujuan, uraian materi, poin penting & contoh kontekstual, ilustrasi,
+rangkuman, latihan) dan LKPD per unit (identitas siswa, tujuan kegiatan,
+petunjuk, aktivitas, pertanyaan pemahaman/penerapan, kolom jawaban/ruang
+pengerjaan, lembar pengamatan, dan refleksi). Setiap perangkat (58) dengan
+demikian menghasilkan 4 dokumen dan folder `output/` memuat 232 berkas
+.docx. Modul ajar (B8) mengikuti sistematika Kurikulum Merdeka terintegrasi
+Pembelajaran Mendalam: informasi umum, komponen inti, langkah pembelajaran
+dalam tabel (pendahuluan–inti–penutup beserta alokasi waktu dan pengalaman
+belajar memahami/mengaplikasikan/merefleksikan), asesmen
+(diagnostik/formatif/sumatif, kisi-kisi, dan pedoman pengolahan nilai),
+diferensiasi, remedial & pengayaan, refleksi guru dan peserta didik, serta
+lampiran modul.
 
 CP disadur dari Keputusan Kepala BSKAP Nomor 046/H/KR/2025, kecuali
 Pendidikan Agama Islam dan Budi Pekerti yang mengikuti Keputusan Kepala
@@ -116,7 +133,7 @@ cd generator
 python3 web_app.py    # lalu buka http://127.0.0.1:8765 di browser
 ```
 
-Di halaman web: isi data sekolah/guru sekali, unggah gambar tanda tangan guru/kepala sekolah dan cap sekolah, centang perangkat yang diinginkan (PJOK, PAI, Guru Kelas I–VI per mata pelajaran, Bahasa Inggris, Bahasa Jawa, Kokurikuler, KKA, serta grup **PROTA & PROSEM (dokumen terpisah)** untuk semua kelas/mata pelajaran — ada tombol "Semua PJOK", "Semua PAI", "Semua Guru Kelas 1–6", dan "Semua PROTA-PROSEM"; katalog memuat 116 perangkat), lalu klik **Buat & Unduh (.zip)**. Dokumen `.docx` terisi lengkap (termasuk halaman pengesahan) diunduh sebagai satu ZIP. Formulir versi lokal juga punya pilihan **Format unduhan** (DOCX / PDF / DOCX+PDF): PDF dibuat dengan [LibreOffice](https://www.libreoffice.org) yang terpasang di komputer yang menjalankan `web_app.py` — bila LibreOffice tidak ditemukan, pilihan PDF dinonaktifkan otomatis dan server menjawab dengan petunjuk pemasangannya. Versi online juga punya tombol **Cetak / Simpan sebagai PDF**: dokumen terpilih yang sudah terisi di-render dengan pustaka `docx-preview` ke jendela cetak khusus, lalu dialog cetak terbuka dari jendela itu — pilih tujuan “Simpan sebagai PDF” untuk mendapatkan satu berkas PDF berisi semua dokumen terpilih (disarankan Chrome/Edge). Jendela baru dibuka saat tombol diklik, jadi izinkan popup untuk situs ini bila jendela cetak diblokir browser; bila popup tetap tidak tersedia, pencetakan otomatis beralih ke cara lama dari halaman utama. Data yang dikirim hanya diproses sementara dan dihapus setelah unduhan selesai (tidak ditulis ke `data_sekolah.json`).
+Di halaman web: isi data sekolah/guru sekali, unggah gambar tanda tangan guru/kepala sekolah dan cap sekolah, centang perangkat yang diinginkan (PJOK, PAI, Guru Kelas I–VI per mata pelajaran, Bahasa Inggris, Bahasa Jawa, Kokurikuler, KKA, serta grup dokumen terpisah **PROTA & PROSEM**, **Jurnal Mengajar Harian**, dan **Bahan Ajar & LKPD** untuk semua kelas/mata pelajaran — ada tombol "Semua PJOK", "Semua PAI", "Semua Guru Kelas 1–6", "Semua PROTA-PROSEM", "Semua Jurnal Mengajar", dan "Semua Bahan Ajar & LKPD"; katalog memuat 232 perangkat), lalu klik **Buat & Unduh (.zip)**. Dokumen `.docx` terisi lengkap (termasuk halaman pengesahan) diunduh sebagai satu ZIP. Formulir versi lokal juga punya pilihan **Format unduhan** (DOCX / PDF / DOCX+PDF): PDF dibuat dengan [LibreOffice](https://www.libreoffice.org) yang terpasang di komputer yang menjalankan `web_app.py` — bila LibreOffice tidak ditemukan, pilihan PDF dinonaktifkan otomatis dan server menjawab dengan petunjuk pemasangannya. Versi online juga punya tombol **Cetak / Simpan sebagai PDF**: dokumen terpilih yang sudah terisi di-render dengan pustaka `docx-preview` ke jendela cetak khusus, lalu dialog cetak terbuka dari jendela itu — pilih tujuan “Simpan sebagai PDF” untuk mendapatkan satu berkas PDF berisi semua dokumen terpilih (disarankan Chrome/Edge). Jendela baru dibuka saat tombol diklik, jadi izinkan popup untuk situs ini bila jendela cetak diblokir browser; bila popup tetap tidak tersedia, pencetakan otomatis beralih ke cara lama dari halaman utama. Data yang dikirim hanya diproses sementara dan dihapus setelah unduhan selesai (tidak ditulis ke `data_sekolah.json`).
 
 Cara lain tanpa membangun ulang (mengisi dokumen `.docx` yang sudah ada di `output/`):
 
