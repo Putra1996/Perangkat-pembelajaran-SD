@@ -22,6 +22,8 @@
   .quick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
   button{cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font-size:14px;background:#e3edf7;color:#1F4E79;font-weight:600}
   button:hover{background:#cfdff1}
+  .btnlink{display:inline-block;cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font-size:14px;background:#e3edf7;color:#1F4E79;font-weight:600;text-decoration:none}
+  .btnlink:hover{background:#cfdff1}
   details{border:1px solid #d7e3ee;border-radius:10px;margin-bottom:10px;background:#fbfdff}
   summary{cursor:pointer;padding:11px 14px;font-weight:700;color:#1F4E79;font-size:15px}
   .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;padding:4px 16px 14px}
@@ -66,12 +68,12 @@
       <div><label>Tanggal tanda tangan</label><input type="text" id="tanggal_tanda_tangan" placeholder="mis. 15 Juli 2026"></div>
     </div>
     <label style="margin-top:16px">Data Siswa — impor sekali, terisi otomatis di semua dokumen</label>
-    <input type="file" id="siswa_file" accept=".csv,.txt,text/csv,text/plain">
-    <textarea id="siswa_teks" rows="4" placeholder="Tempel daftar siswa: satu nama per baris, atau CSV nama,nis,jk — contoh: Budi Santoso,12345,L"></textarea>
+    <input type="file" id="siswa_file" accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <textarea id="siswa_teks" rows="4" placeholder="Tempel daftar siswa: satu nama per baris, atau CSV nama,nis,jk — contoh: Budi Santoso,12345,L. Atau unggah template .xlsx yang sudah diisi."></textarea>
     <div class="quick" style="margin-top:8px">
       <button type="button" id="btnSiswa">Muat Data Siswa dari Teks</button>
       <button type="button" id="btnSiswaKosong">Kosongkan Data Siswa</button>
-      <button type="button" id="btnTemplateSiswa">Unduh Template Siswa (.csv)</button>
+      <a class="btnlink" id="btnTemplateSiswa" href="template_siswa.xlsx" download="template_siswa.xlsx">Unduh Template Siswa (.xlsx)</a>
     </div>
     <div class="hint" id="siswaInfo">Belum ada data siswa.</div>
   </section>
@@ -117,6 +119,6 @@
 <div id="pdfArea"></div>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js"></script>
-<script src="catalog.js?v=20261224-12"></script>
-<script src="app.js?v=20261224-12"></script>
+<script src="catalog.js?v=20261224-13"></script>
+<script src="app.js?v=20261224-13"></script>
 </body></html>

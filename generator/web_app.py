@@ -34,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from data_guru import KOLOM
-from data_siswa import validasi_siswa
+from data_siswa import validasi_siswa, urai_xlsx
 from docx_builder import generate_grade, generate_prota_prosem, generate_jurnal, generate_bahan_lkpd
 
 import build_all as _build_all
@@ -210,6 +210,8 @@ HTML = r"""<!DOCTYPE html>
   .quick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
   button{cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font-size:14px;background:#e3edf7;color:#1F4E79;font-weight:600}
   button:hover{background:#cfdff1}
+  .btnlink{display:inline-block;cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font-size:14px;background:#e3edf7;color:#1F4E79;font-weight:600;text-decoration:none}
+  .btnlink:hover{background:#cfdff1}
   details{border:1px solid #d7e3ee;border-radius:10px;margin-bottom:10px;background:#fbfdff}
   summary{cursor:pointer;padding:11px 14px;font-weight:700;color:#1F4E79;font-size:15px}
   .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;padding:4px 16px 14px}
@@ -238,12 +240,12 @@ HTML = r"""<!DOCTYPE html>
       <div><label>Tanggal tanda tangan</label><input type="text" id="tanggal_tanda_tangan" placeholder="mis. 15 Juli 2026"></div>
     </div>
     <label style="margin-top:16px">Data Siswa — impor sekali, terisi otomatis di semua dokumen</label>
-    <input type="file" id="siswa_file" accept=".csv,.txt,text/csv,text/plain">
-    <textarea id="siswa_teks" rows="4" placeholder="Tempel daftar siswa: satu nama per baris, atau CSV nama,nis,jk — contoh: Budi Santoso,12345,L"></textarea>
+    <input type="file" id="siswa_file" accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <textarea id="siswa_teks" rows="4" placeholder="Tempel daftar siswa: satu nama per baris, atau CSV nama,nis,jk — contoh: Budi Santoso,12345,L. Atau unggah template .xlsx yang sudah diisi."></textarea>
     <div class="quick" style="margin-top:8px">
       <button type="button" id="btnSiswa">Muat Data Siswa dari Teks</button>
       <button type="button" id="btnSiswaKosong">Kosongkan Data Siswa</button>
-      <button type="button" id="btnTemplateSiswa">Unduh Template Siswa (.csv)</button>
+      <a class="btnlink" id="btnTemplateSiswa" href="template_siswa.xlsx" download="template_siswa.xlsx">Unduh Template Siswa (.xlsx)</a>
     </div>
     <div class="hint" id="siswaInfo">Belum ada data siswa.</div>
   </section>
@@ -418,25 +420,13 @@ function uraiSiswa(teks) {
   });
   return validasiSiswa(hasil);
 }
-const ISI_TEMPLATE_SISWA = "nama,nis,jk\n" +
-  "Contoh Siswa Satu,1001,L\n" +
-  "Contoh Siswa Dua,1002,P\n" +
-  "Contoh Siswa Tiga,1003,L\n";
-function templateSiswaCsv() { return "\ufeff" + ISI_TEMPLATE_SISWA; }
-function unduhTemplateSiswa() {
-  const blob = new Blob([templateSiswaCsv()], {type: 'text/csv;charset=utf-8'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'template_siswa.csv';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+let siswaXlsxB64 = null, siswaXlsxNama = '';
 function perbaruiInfoSiswa(lst) {
   const el = document.getElementById('siswaInfo');
   if (!el) return;
   el.textContent = (lst && lst.length)
     ? 'Terbaca ' + lst.length + ' siswa (pertama: ' + lst[0].nama + '). Nama akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat.'
-    : 'Belum ada data siswa. Klik Unduh Template untuk berkas CSV-nya, isi di Excel/Sheets, lalu unggah kembali di sini. Nama hasil impor akan mengisi baris Rekapitulasi (B15, dengan NIS bila ada) dan jumlah peserta didik pada kehadiran jurnal; data hanya tersimpan di browser ini.';
+    : 'Belum ada data siswa. Klik Unduh Template untuk berkas XLSX-nya, isi kolom Nama/NIS/JK di Excel/Sheets, lalu unggah kembali di sini (CSV juga diterima). Nama hasil impor akan mengisi baris Rekapitulasi (B15, dengan NIS bila ada) dan jumlah peserta didik pada kehadiran jurnal; data hanya tersimpan di browser ini.';
 }
 function bacaSiswa() {
   const ta = document.getElementById('siswa_teks');
@@ -454,18 +444,32 @@ function bacaSiswa() {
     perbaruiInfoSiswa(simp);
   } catch(e) { perbaruiInfoSiswa([]); }
   const btn = document.getElementById('btnSiswa');
-  if (btn) btn.addEventListener('click', () => bacaSiswa());
+  if (btn) btn.addEventListener('click', () => { siswaXlsxB64 = null; siswaXlsxNama = ''; bacaSiswa(); });
   const btnK = document.getElementById('btnSiswaKosong');
-  if (btnK) btnK.addEventListener('click', () => { ta.value = ''; bacaSiswa(); });
-  const btnT = document.getElementById('btnTemplateSiswa');
-  if (btnT) btnT.addEventListener('click', () => unduhTemplateSiswa());
+  if (btnK) btnK.addEventListener('click', () => { ta.value = ''; siswaXlsxB64 = null; siswaXlsxNama = ''; bacaSiswa(); });
   const berkas = document.getElementById('siswa_file');
   if (berkas) berkas.addEventListener('change', () => {
     const f = berkas.files && berkas.files[0];
     if (!f) return;
     const reader = new FileReader();
-    reader.onload = () => { ta.value = String(reader.result || ''); bacaSiswa(); };
-    reader.readAsText(f);
+    if (/\.xlsx$/i.test(f.name)) {
+      reader.onload = () => {
+        try {
+          const bytes = new Uint8Array(reader.result);
+          let bin = '';
+          for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+          siswaXlsxB64 = btoa(bin);
+          siswaXlsxNama = f.name;
+          ta.value = '';
+          const el = document.getElementById('siswaInfo');
+          if (el) el.textContent = 'Berkas ' + f.name + ' dipilih \u2014 data siswa akan dibaca dari berkas ini saat dokumen dibuat. Klik Kosongkan Data Siswa untuk membatalkan.';
+        } catch(e) { siswaXlsxB64 = null; siswaXlsxNama = ''; }
+      };
+      reader.readAsArrayBuffer(f);
+    } else {
+      reader.onload = () => { siswaXlsxB64 = null; siswaXlsxNama = ''; ta.value = String(reader.result || ''); bacaSiswa(); };
+      reader.readAsText(f);
+    }
   });
 })();
 document.getElementById('form').addEventListener('submit', async ev => {
@@ -484,7 +488,7 @@ document.getElementById('form').addEventListener('submit', async ev => {
     const images = {};
     for (const k of ['ttd_guru','ttd_kepala','cap_sekolah']) { const v = await bacaBerkas(k); if (v) images[k] = v; }
     const resp = await fetch('/generate', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({data, images, selected: dipilih, siswa: bacaSiswa(), format: document.getElementById('format').value})});
+      body: JSON.stringify({data, images, selected: dipilih, ...(siswaXlsxB64 ? {siswa: [], siswaXlsx: siswaXlsxB64} : {siswa: bacaSiswa()}), format: document.getElementById('format').value})});
     if (!resp.ok) {
       let pesan = 'Gagal membuat dokumen (HTTP ' + resp.status + ')';
       try { pesan = (await resp.json()).error || pesan; } catch(e) {}
@@ -530,6 +534,16 @@ class Handler(BaseHTTPRequestHandler):
             self._kirim(200, html.encode("utf-8"), "text/html; charset=utf-8")
         elif self.path == "/api/devices":
             self._json(200, {"groups": GROUPS, "total": len(SEMUA_GENERATOR)})
+        elif self.path == "/template_siswa.xlsx":
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "template_siswa.xlsx")
+            try:
+                with open(path, "rb") as f:
+                    isi_template = f.read()
+                self._kirim(200, isi_template,
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            {"Content-Disposition": 'attachment; filename="template_siswa.xlsx"'})
+            except OSError:
+                self._json(404, {"error": "template tidak ditemukan"})
         elif self.path == "/api/status":
             self._json(200, {"ok": True, "total": len(SEMUA_GENERATOR), "pdf": bool(_cari_soffice())})
         else:
@@ -551,6 +565,12 @@ class Handler(BaseHTTPRequestHandler):
         data = payload.get("data") or {}
         images = payload.get("images") or {}
         siswa = validasi_siswa(payload.get("siswa") or [])
+        siswa_xlsx = payload.get("siswaXlsx") or ""
+        if siswa_xlsx:
+            try:
+                siswa = validasi_siswa(urai_xlsx(base64.b64decode(siswa_xlsx)))
+            except Exception:
+                siswa = []
         selected = [s for s in (payload.get("selected") or []) if s in SEMUA_GENERATOR]
         nama_sekolah = str(data.get("nama_sekolah", "")).strip()
         nama_guru = str(data.get("nama_guru", "")).strip()

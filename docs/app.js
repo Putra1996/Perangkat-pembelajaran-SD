@@ -62,29 +62,7 @@
     return nis ? (nama + " (NIS " + nis + ")") : nama;
   }
 
-  var ISI_TEMPLATE_SISWA = "nama,nis,jk\n" +
-    "Contoh Siswa Satu,1001,L\n" +
-    "Contoh Siswa Dua,1002,P\n" +
-    "Contoh Siswa Tiga,1003,L\n";
-
-  function templateSiswaCsv() {
-    return "\ufeff" + ISI_TEMPLATE_SISWA;
-  }
-
-  function unduhTemplateSiswa() {
-    var blob = new Blob([templateSiswaCsv()], { type: "text/csv;charset=utf-8" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = "template_siswa.csv";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  }
-
-  function uraiSiswa(teks) {
-    var rows = uraiBarisCsv(teks);
+  function siswaDariBaris(rows) {
     var peta = { nama: 0, nis: 1, jk: 2 };
     var idxHeader = -1;
     var daftarKunci = {
@@ -121,6 +99,98 @@
       hasil.push({ nama: nama, nis: ambil("nis"), jk: ambil("jk") });
     });
     return validasiSiswa(hasil);
+  }
+
+  function uraiSiswa(teks) {
+    return siswaDariBaris(uraiBarisCsv(teks));
+  }
+
+  function indeksKolomXlsx(ref) {
+    var m = String(ref || "").match(/^[A-Z]+/);
+    if (!m) return 0;
+    var n = 0;
+    for (var i = 0; i < m[0].length; i++) n = n * 26 + (m[0].charCodeAt(i) - 64);
+    return n - 1;
+  }
+
+  function angkaNormalXlsx(teks) {
+    var s = String(teks == null ? "" : teks).trim();
+    var f = Number(s);
+    if (s !== "" && isFinite(f) && Math.floor(f) === f) return String(f);
+    return s;
+  }
+
+  function elemenLokal(root, nama) {
+    var semua = root.getElementsByTagName("*");
+    var out = [];
+    for (var i = 0; i < semua.length; i++) {
+      if (semua[i].localName === nama) out.push(semua[i]);
+    }
+    return out;
+  }
+
+  function teksSemuaT(el) {
+    var ts = elemenLokal(el, "t"), s = "";
+    for (var i = 0; i < ts.length; i++) s += ts[i].textContent || "";
+    return s;
+  }
+
+  async function uraiSiswaXlsx(buf) {
+    try {
+      if (buf instanceof ArrayBuffer) buf = new Uint8Array(buf);
+      var zip = await new JSZip().loadAsync(buf);
+      var bersama = [];
+      var fS = zip.file("xl/sharedStrings.xml");
+      if (fS) {
+        var docSS = new DOMParser().parseFromString(await fS.async("string"), "text/xml");
+        elemenLokal(docSS, "si").forEach(function (si) { bersama.push(teksSemuaT(si)); });
+      }
+      var fWb = zip.file("xl/workbook.xml");
+      if (!fWb) return [];
+      var wb = new DOMParser().parseFromString(await fWb.async("string"), "text/xml");
+      var sheets = elemenLokal(wb, "sheet");
+      if (!sheets.length) return [];
+      var rid = sheets[0].getAttribute("r:id") ||
+        sheets[0].getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+      var rels = new DOMParser().parseFromString(await zip.file("xl/_rels/workbook.xml.rels").async("string"), "text/xml");
+      var target = null;
+      elemenLokal(rels, "Relationship").forEach(function (rel) {
+        if (rel.getAttribute("Id") === rid) target = rel.getAttribute("Target");
+      });
+      if (!target) return [];
+      var pathSheet = String(target).replace(/^\//, "");
+      if (pathSheet.indexOf("xl/") !== 0) pathSheet = "xl/" + pathSheet;
+      var fSheet = zip.file(pathSheet);
+      if (!fSheet) return [];
+      var docSheet = new DOMParser().parseFromString(await fSheet.async("string"), "text/xml");
+      var rows = [];
+      elemenLokal(docSheet, "row").forEach(function (row) {
+        var cells = {}, maks = -1;
+        elemenLokal(row, "c").forEach(function (c) {
+          var j = indeksKolomXlsx(c.getAttribute("r"));
+          var t = c.getAttribute("t") || "";
+          var val = "";
+          if (t === "s") {
+            var vS = elemenLokal(c, "v")[0];
+            var idxS = vS ? parseInt(vS.textContent, 10) : NaN;
+            val = (idxS >= 0 && idxS < bersama.length) ? bersama[idxS] : "";
+          } else if (t === "inlineStr") {
+            val = teksSemuaT(c);
+          } else {
+            var v = elemenLokal(c, "v")[0];
+            val = v ? angkaNormalXlsx(v.textContent) : "";
+          }
+          cells[j] = val;
+          if (j > maks) maks = j;
+        });
+        if (maks >= 0) {
+          var arr = [];
+          for (var j2 = 0; j2 <= maks; j2++) arr.push(cells[j2] || "");
+          rows.push(arr);
+        }
+      });
+      return siswaDariBaris(rows);
+    } catch (e) { return []; }
   }
 
   function gantiTeksSel(seg, teksBaru) {
@@ -411,7 +481,7 @@
   global.isiSiswaXmlBrowser = isiSiswaXml;
   global.validasiSiswaBrowser = validasiSiswa;
   global.labelSiswaBrowser = labelSiswa;
-  global.templateSiswaCsvBrowser = templateSiswaCsv;
+  global.uraiSiswaXlsxBrowser = uraiSiswaXlsx;
   global.JUDUL_TTD_BROWSER = JUDUL_TTD;
 
   /* ----------------------------- Antarmuka browser ----------------------------- */
@@ -500,7 +570,7 @@
     if (siswaState.length) {
       el.textContent = "Terbaca " + siswaState.length + " siswa (pertama: " + siswaState[0].nama + "). Nama akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat.";
     } else {
-      el.textContent = "Belum ada data siswa. Klik Unduh Template untuk berkas CSV-nya, isi di Excel/Sheets, lalu unggah kembali di sini. Nama hasil impor akan mengisi baris Rekapitulasi (B15, dengan NIS bila ada) dan jumlah peserta didik pada kehadiran jurnal; data hanya tersimpan di browser ini.";
+      el.textContent = "Belum ada data siswa. Klik Unduh Template untuk berkas XLSX-nya, isi kolom Nama/NIS/JK di Excel/Sheets, lalu unggah kembali di sini (CSV juga diterima). Nama hasil impor akan mengisi baris Rekapitulasi (B15, dengan NIS bila ada) dan jumlah peserta didik pada kehadiran jurnal; data hanya tersimpan di browser ini.";
     }
   }
 
@@ -509,14 +579,19 @@
     perbaruiInfoSiswa();
   }
 
-  function pasangSiswaUI() {
-    try { siswaState = validasiSiswa(JSON.parse(localStorage.getItem("dataSiswaWeb") || "[]")); } catch (e) { siswaState = []; }
+  function isiTeksSiswa() {
     var teks = $("siswa_teks");
     if (teks) {
       teks.value = siswaState.map(function (s) {
         return s.nis ? (s.nama + "," + s.nis + (s.jk ? "," + s.jk : "")) : s.nama;
       }).join("\n");
     }
+  }
+
+  function pasangSiswaUI() {
+    try { siswaState = validasiSiswa(JSON.parse(localStorage.getItem("dataSiswaWeb") || "[]")); } catch (e) { siswaState = []; }
+    var teks = $("siswa_teks");
+    isiTeksSiswa();
     perbaruiInfoSiswa();
     var btn = $("btnSiswa");
     if (btn) btn.addEventListener("click", function () {
@@ -529,19 +604,28 @@
       if (teks) teks.value = "";
       simpanSiswaWeb();
     });
-    var btnT = $("btnTemplateSiswa");
-    if (btnT) btnT.addEventListener("click", unduhTemplateSiswa);
     var berkas = $("siswa_file");
     if (berkas) berkas.addEventListener("change", function () {
       var f = berkas.files && berkas.files[0];
       if (!f) return;
       var reader = new FileReader();
-      reader.onload = function () {
-        if (teks) teks.value = String(reader.result || "");
-        siswaState = uraiSiswa(teks ? teks.value : "");
-        simpanSiswaWeb();
-      };
-      reader.readAsText(f);
+      if (/\.xlsx$/i.test(f.name)) {
+        reader.onload = function () {
+          uraiSiswaXlsx(reader.result).then(function (lst) {
+            siswaState = lst;
+            isiTeksSiswa();
+            simpanSiswaWeb();
+          });
+        };
+        reader.readAsArrayBuffer(f);
+      } else {
+        reader.onload = function () {
+          if (teks) teks.value = String(reader.result || "");
+          siswaState = uraiSiswa(teks ? teks.value : "");
+          simpanSiswaWeb();
+        };
+        reader.readAsText(f);
+      }
     });
   }
 
