@@ -160,6 +160,32 @@ def h3(doc, text):
     return doc.add_heading(text, level=3)
 
 
+def kunci_layout_fixed(table):
+    """Kunci tblLayout=fixed agar Word dan docx-preview menghormati lebar
+    kolom tblGrid apa adanya. Tanpa ini, perender ber-layout 'auto'
+    (mis. Chrome via docx-preview) melebarkan kolom tabel lebar sampai
+    melampaui tepi halaman — terlihat pada tabel B15 (28 kolom) yang
+    kolom-kolomnya melebar melewati halaman saat dicetak ke PDF."""
+    tbl = table._tbl
+    tblPr = tbl.find(qn('w:tblPr'))
+    if tblPr is None:
+        tblPr = OxmlElement('w:tblPr')
+        tbl.insert(0, tblPr)
+    layout = tblPr.find(qn('w:tblLayout'))
+    if layout is None:
+        layout = OxmlElement('w:tblLayout')
+        # Urutan skema CT_TblPr: tblLayout sebelum tblCellMar/tblLook.
+        sesudah = tblPr.find(qn('w:tblLook'))
+        if sesudah is not None:
+            sesudah.addprevious(layout)
+        else:
+            tblPr.append(layout)
+    # OOXML memakai atribut type; docx-preview membaca atribut val —
+    # setel keduanya agar kedua perender menerapkan layout fixed.
+    layout.set(qn('w:type'), 'fixed')
+    layout.set(qn('w:val'), 'fixed')
+
+
 def make_table(doc, headers, rows, widths=None, header_fill=HEADER_FILL,
                font_size=9, align_center_cols=None, zebra=True):
     """Buat tabel dengan header ter-shading dan border grid."""
@@ -244,6 +270,7 @@ def make_table(doc, headers, rows, widths=None, header_fill=HEADER_FILL,
         for i, dval in enumerate(dxa):
             for row in table.rows:
                 row.cells[i].width = Cm(dval / 567)
+    kunci_layout_fixed(table)
     return table
 
 
@@ -1159,6 +1186,7 @@ def build_tanda_tangan(doc, g):
     tabel.style = 'Table Grid'
     tabel.alignment = WD_TABLE_ALIGNMENT.CENTER
     tabel.autofit = False
+    kunci_layout_fixed(tabel)
     for idx in (0, 1):
         tabel.columns[idx].width = Cm(7.75)
     kepala = tabel.rows[0].cells
