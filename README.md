@@ -122,6 +122,28 @@ python3 input_data_guru.py --json berkas.json   # impor dari JSON (salin dari da
 python3 build_guru.py && python3 build_all.py   # bangun ulang -> semua dokumen terisi + halaman pengesahan
 ```
 
+### Data Siswa (impor sekali, terisi otomatis di semua dokumen)
+
+Daftar siswa kelas diimpor sekali, lalu nama-nama siswa otomatis masuk ke
+semua dokumen yang dibuat — tidak perlu mengedit satu-satu:
+
+- **Lokal (generator):** simpan daftar sebagai CSV
+  (`nama,nis,jk` — nis dan jk opsional; baris header boleh ada; satu nama
+  per baris juga diterima), lalu jalankan
+  `python3 impor_siswa.py daftar_siswa.csv`. Hasilnya tersimpan di
+  `generator/data_siswa.json` (**sengaja di-gitignore** karena data
+  pribadi peserta didik) dan dipakai setiap `build_all.py`/`build_guru.py`.
+- **Web lokal & situs online:** gunakan kolom **Data Siswa** pada formulir
+  (unggah berkas `.csv`/`.txt` atau tempel teks, lalu klik *Muat Data
+  Siswa*). Pada situs online data hanya tersimpan di localStorage browser.
+
+Hasil impor terisi pada: **B15 Rekapitulasi** (satu baris per siswa berisi
+No + Nama; kolom TP dikosongkan untuk nilai) dan **Jurnal Mengajar
+Harian** (jumlah peserta didik pada baris kehadiran). NIS/JK ikut
+tersimpan dalam data. Identitas siswa pada LKPD tetap berupa isian kosong
+karena setiap peserta didik menerima lembarnya sendiri untuk diisi tangan.
+Tanpa impor, B15 memakai baris contoh `[ISI DATA]` seperti sebelumnya.
+
 ### Lewat Web (isi sekali, pilih perangkat, unduh ZIP)
 
 **Online (gratis, tanpa install):** <https://putra1996.github.io/Perangkat-pembelajaran-SD/> — versi statis GitHub Pages (`docs/`). Formnya sama, tetapi pembuatan dokumen dilakukan langsung di browser (JavaScript): templat `.docx` diambil dari folder `output/` repo ini, lalu diisi dan dibuat ZIP-nya di perangkat pengguna. Data dan gambar tidak dikirim ke mana pun; data teks hanya tersimpan di localStorage browser.
