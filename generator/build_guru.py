@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Runner Guru Kelas, PAI & KKA. Saat ini: Guru Kelas I-IV (Fase A/B), Guru
-Kelas V-VI (Fase C), PAI Kelas I-VI, dan Koding/KA Kelas V-VI.
+"""Runner Guru Kelas, PAI, Bahasa Inggris & KKA. Saat ini: Guru Kelas I-IV
+(Fase A/B), Guru Kelas V-VI (Fase C), PAI Kelas I-VI, Bahasa Inggris
+Kelas III-VI, dan Koding/KA Kelas V-VI.
 Jalankan: python3 build_guru.py"""
 import os
 from docx_builder import generate_grade
@@ -40,6 +41,10 @@ from guru_kelas3_pai import GRADE3_PAI, CP_PAI3
 from guru_kelas4_pai import GRADE4_PAI, CP_PAI4
 from guru_kelas5_pai import GRADE5_PAI, CP_PAI5
 from guru_kelas6_pai import GRADE6_PAI, CP_PAI6
+from bahasa_inggris_kelas3 import GRADE3_ING, CP_ING3
+from bahasa_inggris_kelas4 import GRADE4_ING, CP_ING4
+from bahasa_inggris_kelas5 import GRADE5_ING, CP_ING5
+from bahasa_inggris_kelas6 import GRADE6_ING, CP_ING6
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "output")
 os.makedirs(OUT, exist_ok=True)
@@ -81,6 +86,10 @@ JOBS = [
     (GRADE4_PAI, CP_PAI4, "GuruKelasIV_PAI_TA2026-2027.docx"),
     (GRADE5_PAI, CP_PAI5, "GuruKelasV_PAI_TA2026-2027.docx"),
     (GRADE6_PAI, CP_PAI6, "GuruKelasVI_PAI_TA2026-2027.docx"),
+    (GRADE3_ING, CP_ING3, "GuruKelasIII_BahasaInggris_TA2026-2027.docx"),
+    (GRADE4_ING, CP_ING4, "GuruKelasIV_BahasaInggris_TA2026-2027.docx"),
+    (GRADE5_ING, CP_ING5, "GuruKelasV_BahasaInggris_TA2026-2027.docx"),
+    (GRADE6_ING, CP_ING6, "GuruKelasVI_BahasaInggris_TA2026-2027.docx"),
 ]
 
 if __name__ == "__main__":

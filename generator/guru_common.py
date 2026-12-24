@@ -548,6 +548,36 @@ CP_PAI_C = {
 }
 
 
+# CP Bahasa Inggris SD (Kep. BSKAP 046/H/KR/2025). Bahasa Inggris dimulai
+# Fase B (Kelas III) dengan alokasi 2 JP/minggu; pada masa transisi dapat
+# diselenggarakan sebagai pilihan sampai TA 2026/2027 sesuai ketentuan.
+CP_ING_B = {
+    "Menyimak-Berbicara (Listening-Speaking)":
+        "Memahami dan merespon teks lisan atau teks multimodal sederhana tentang "
+        "kehidupan sehari-hari baik secara verbal atau non-verbal sesuai konteks.",
+    "Membaca-Memirsa (Reading-Viewing)":
+        "Memahami teks tulis pendek sederhana atau teks multimodal tentang kehidupan "
+        "sehari-hari dan meresponsnya secara verbal atau non-verbal sesuai konteks.",
+    "Menulis-Mempresentasikan (Writing-Presenting)":
+        "Mengomunikasikan gagasan tentang topik sehari-hari dalam teks tulis pendek "
+        "atau teks multimodal sesuai konteks.",
+}
+
+CP_ING_C = {
+    "Menyimak-Berbicara (Listening-Speaking)":
+        "Memahami alur informasi teks secara keseluruhan dan merespon teks lisan atau "
+        "teks multimodal sederhana tentang topik sehari-hari secara lisan dengan "
+        "kalimat pendek dan sederhana sesuai konteks.",
+    "Membaca-Memirsa (Reading-Viewing)":
+        "Memahami alur informasi secara keseluruhan, gagasan utama dan informasi "
+        "rinci dari berbagai jenis teks pendek atau teks multimodal tentang topik "
+        "sehari-hari dan merespon sesuai konteks.",
+    "Menulis-Mempresentasikan (Writing-Presenting)":
+        "Mengomunikasikan ide dan pengalamannya melalui berbagai jenis teks tulis "
+        "sederhana atau teks multimodal tentang topik sehari-hari sesuai konteks.",
+}
+
+
 def kn(sem, elemen, indikator, soal, kunci, pedoman, bentuk="Uraian/Kinerja"):
     return {"sem": sem, "elemen": elemen, "indikator": indikator,
             "bentuk": bentuk, "soal": soal, "kunci": kunci, "pedoman": pedoman}

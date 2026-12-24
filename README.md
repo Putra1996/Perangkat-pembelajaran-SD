@@ -16,7 +16,9 @@ JP yang dipakai adalah alokasi intrakurikuler (1 JP = 35 menit); alokasi
 Projek Penguatan Profil Pelajar Pancasila (P5) dikelola terpisah oleh sekolah.
 Koding dan Kecerdasan Artifisial (KKA) adalah mata pelajaran pilihan
 (Permendikdasmen 13/2025) yang implementasinya di SD dimulai Kelas V secara
-bertahap sesuai kesiapan sekolah, dengan alokasi 2 JP/minggu.
+bertahap sesuai kesiapan sekolah, dengan alokasi 2 JP/minggu. Bahasa Inggris
+dimulai Kelas III (Fase B) dengan alokasi 2 JP/minggu; penyelenggaraannya
+pada masa transisi mengikuti ketentuan satuan pendidikan.
 
 ## Status
 
@@ -59,12 +61,16 @@ bertahap sesuai kesiapan sekolah, dengan alokasi 2 JP/minggu.
 | PAI dan Budi Pekerti (Fase B, Kep. BKPDM 020/2026) | IV | `output/GuruKelasIV_PAI_TA2026-2027.docx` | 108 |
 | PAI dan Budi Pekerti (Fase C, Kep. BKPDM 020/2026) | V | `output/GuruKelasV_PAI_TA2026-2027.docx` | 108 |
 | PAI dan Budi Pekerti (Fase C, Kep. BKPDM 020/2026) | VI | `output/GuruKelasVI_PAI_TA2026-2027.docx` | 96 |
+| Bahasa Inggris (Fase B) | III | `output/GuruKelasIII_BahasaInggris_TA2026-2027.docx` | 72 |
+| Bahasa Inggris (Fase B) | IV | `output/GuruKelasIV_BahasaInggris_TA2026-2027.docx` | 72 |
+| Bahasa Inggris (Fase C) | V | `output/GuruKelasV_BahasaInggris_TA2026-2027.docx` | 72 |
+| Bahasa Inggris (Fase C) | VI | `output/GuruKelasVI_BahasaInggris_TA2026-2027.docx` | 64 |
 
 Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kelas VI mengikuti 32 minggu efektif (16 ganjil + 16 genap). JP PAI adalah intrakurikuler (3 JP/minggu); kokurikuler PAI (1 JP/minggu) dikelola terpisah oleh sekolah.
 
 ## Roadmap
 
-Perangkat Guru Kelas I–VI dan PJOK telah lengkap dibuild. Muatan lokal, Bahasa Inggris (bila diselenggarakan), kokurikuler/P5, serta penyesuaian sarana sekolah dapat dikembangkan selanjutnya sesuai kebutuhan satuan pendidikan.
+Perangkat Guru Kelas I–VI, PJOK, PAI, dan Bahasa Inggris Kelas III–VI telah lengkap dibuild. Muatan lokal, kokurikuler/P5, serta penyesuaian sarana sekolah dapat dikembangkan selanjutnya sesuai kebutuhan satuan pendidikan.
 
 ## Membangun ulang
 
