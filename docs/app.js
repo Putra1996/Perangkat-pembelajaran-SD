@@ -420,21 +420,28 @@
   }
 
   function bangunHtmlCetak(area) {
+    var ukuranTxt = ukuranPagePdf();
+    var bagianUkuran = ukuranTxt.split(" ");
+    var hMm = (bagianUkuran.length === 2 && /mm$/.test(bagianUkuran[1])) ? bagianUkuran[1] : "279.4mm";
     var css =
       "html,body{margin:0;padding:0;background:#fff}" +
-      "@page{size:" + ukuranPagePdf() + ";margin:0}" +
+      "@page{size:" + ukuranTxt + ";margin:0}" +
       ".docx-wrapper{background:transparent!important;padding:0!important;align-items:flex-start!important}" +
       ".docx-wrapper>section.docx{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}" +
       ".docx-wrapper>section.docx:last-child{page-break-after:auto;break-after:auto}" +
-      /* Wrapper dibuat block agar daftar halaman terfragmentasi normal oleh
-         mesin cetak. Section SENGAJA tetap flex + min-height bawaan pustaka:
-         ukuran tiap halaman sudah dihitung pustaka persis satu halaman,
-         sehingga pagination cetak sama dengan pratinjau (tidak terpotong
-         di tengah baris). break-inside:avoid mencegah halaman terbelah. */
+      /* Tiap section dikunci tepat setinggi halaman cetak dikurangi 1 mm
+         (slack anti-luapan pembulatan/margin Chrome) dengan overflow hidden.
+         Lebar konten TIDAK berubah: 1 mm diambil dari padding bawah section
+         (3 cm), sehingga pagination pustaka berlaku persis dan kelebihan
+         ukur 1-2 baris di mesin cetak terserap padding bawah — tidak ada
+         lagi baris tabel terbelah atau halaman fragmen tipis. Wrapper block
+         agar daftar section terfragmentasi normal. */
       "@media print{" +
       ".docx-wrapper{display:block!important}" +
       ".docx-wrapper table{max-width:100%!important;margin-left:auto!important;margin-right:auto!important}" +
-      "section.docx{break-inside:avoid!important;page-break-inside:avoid!important}" +
+      "section.docx{height:calc(" + hMm + " - 1mm)!important;min-height:0!important;" +
+      "padding-bottom:calc(3cm - 1mm)!important;overflow:hidden!important;" +
+      "break-inside:avoid!important;page-break-inside:avoid!important}" +
       ".docx-wrapper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
     return "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"utf-8\">" +
       "<title>Perangkat Pembelajaran</title>" +
