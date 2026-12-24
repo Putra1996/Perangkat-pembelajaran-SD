@@ -2,10 +2,19 @@
 
 Perangkat pembelajaran Kurikulum Merdeka Tahun Ajaran 2026/2027 jenjang SD
 dalam format Microsoft Word (.docx) yang dapat diedit, disusun per kelas/mata
-pelajaran dengan 15 komponen lengkap (CP, analisis CP & TP, ATP, KKTP, PROTA,
-PROSEM, pemetaan materi, modul ajar, bahan ajar & media, LKPD, asesmen
-diagnostik/formatif/sumatif, rubrik, remedial & pengayaan, jurnal guru, dan
-rekapitulasi ketercapaian TP).
+pelajaran dengan komponen lengkap A dan B1–B16 (CP, analisis CP & TP, ATP,
+KKTP, PROTA, PROSEM, pemetaan materi, modul ajar pembelajaran mendalam per
+unit, bahan ajar & media, LKPD, asesmen diagnostik/formatif/sumatif, rubrik,
+remedial & pengayaan, jurnal guru, rekapitulasi ketercapaian TP, dan lampiran
+berisi bahan bacaan guru/peserta didik, pedoman penskoran/kunci LKPD,
+glosarium, dan daftar pustaka). Analisis CP (B2) disusun dalam tabel enam
+kolom: Elemen; Capaian Pembelajaran; Kompetensi yang Diharapkan; Materi
+Esensial; Kata Kerja Operasional; dan Rekomendasi Tujuan Pembelajaran —
+rumusan CP resmi tidak diubah. Selain dokumen lengkap per kelas/mata
+pelajaran, tersedia pula dokumen terpisah **PROTA & PROSEM** per kelas/mata
+pelajaran (`output/PROTA-PROSEM_*.docx`, 58 berkas) dengan sampul, identitas,
+PROTA (termasuk rekapitulasi JP Ganjil/Genap/total tahunan), dan PROSEM per
+semester, sehingga folder `output/` memuat 116 berkas .docx.
 
 CP disadur dari Keputusan Kepala BSKAP Nomor 046/H/KR/2025, kecuali
 Pendidikan Agama Islam dan Budi Pekerti yang mengikuti Keputusan Kepala
@@ -107,7 +116,7 @@ cd generator
 python3 web_app.py    # lalu buka http://127.0.0.1:8765 di browser
 ```
 
-Di halaman web: isi data sekolah/guru sekali, unggah gambar tanda tangan guru/kepala sekolah dan cap sekolah, centang perangkat yang diinginkan (PJOK, PAI, Guru Kelas I–VI per mata pelajaran, Bahasa Inggris, Bahasa Jawa, Kokurikuler, KKA — ada tombol "Semua PJOK", "Semua PAI", "Semua Guru Kelas 1–6"), lalu klik **Buat & Unduh (.zip)**. Dokumen `.docx` terisi lengkap (termasuk halaman pengesahan) diunduh sebagai satu ZIP. Formulir versi lokal juga punya pilihan **Format unduhan** (DOCX / PDF / DOCX+PDF): PDF dibuat dengan [LibreOffice](https://www.libreoffice.org) yang terpasang di komputer yang menjalankan `web_app.py` — bila LibreOffice tidak ditemukan, pilihan PDF dinonaktifkan otomatis dan server menjawab dengan petunjuk pemasangannya. Versi online juga punya tombol **Cetak / Simpan sebagai PDF**: dokumen terpilih yang sudah terisi di-render dengan pustaka `docx-preview` lalu dialog cetak browser terbuka — pilih tujuan “Simpan sebagai PDF” untuk mendapatkan satu berkas PDF berisi semua dokumen terpilih (disarankan Chrome/Edge). Data yang dikirim hanya diproses sementara dan dihapus setelah unduhan selesai (tidak ditulis ke `data_sekolah.json`).
+Di halaman web: isi data sekolah/guru sekali, unggah gambar tanda tangan guru/kepala sekolah dan cap sekolah, centang perangkat yang diinginkan (PJOK, PAI, Guru Kelas I–VI per mata pelajaran, Bahasa Inggris, Bahasa Jawa, Kokurikuler, KKA, serta grup **PROTA & PROSEM (dokumen terpisah)** untuk semua kelas/mata pelajaran — ada tombol "Semua PJOK", "Semua PAI", "Semua Guru Kelas 1–6", dan "Semua PROTA-PROSEM"; katalog memuat 116 perangkat), lalu klik **Buat & Unduh (.zip)**. Dokumen `.docx` terisi lengkap (termasuk halaman pengesahan) diunduh sebagai satu ZIP. Formulir versi lokal juga punya pilihan **Format unduhan** (DOCX / PDF / DOCX+PDF): PDF dibuat dengan [LibreOffice](https://www.libreoffice.org) yang terpasang di komputer yang menjalankan `web_app.py` — bila LibreOffice tidak ditemukan, pilihan PDF dinonaktifkan otomatis dan server menjawab dengan petunjuk pemasangannya. Versi online juga punya tombol **Cetak / Simpan sebagai PDF**: dokumen terpilih yang sudah terisi di-render dengan pustaka `docx-preview` lalu dialog cetak browser terbuka — pilih tujuan “Simpan sebagai PDF” untuk mendapatkan satu berkas PDF berisi semua dokumen terpilih (disarankan Chrome/Edge). Data yang dikirim hanya diproses sementara dan dihapus setelah unduhan selesai (tidak ditulis ke `data_sekolah.json`).
 
 Cara lain tanpa membangun ulang (mengisi dokumen `.docx` yang sudah ada di `output/`):
 

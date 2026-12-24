@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build semua dokumen perangkat PJOK Kelas 1-6 (Kurikulum Merdeka, TA 2026/2027)."""
 import os
-from docx_builder import generate_grade
+from docx_builder import generate_grade, generate_prota_prosem
 from pjok_common import CP
 from grade1 import GRADE1
 from grade2 import GRADE2
@@ -27,6 +27,9 @@ def main():
         path = os.path.join(OUT, f"PJOK_Kelas{g['kelas']}_TA2026-2027.docx")
         generate_grade(g, CP, path)
         print("OK:", path)
+        path_pp = os.path.join(OUT, "PROTA-PROSEM_" + os.path.basename(path))
+        generate_prota_prosem(g, CP, path_pp)
+        print("OK:", path_pp)
 
 if __name__ == "__main__":
     main()
