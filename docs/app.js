@@ -304,6 +304,7 @@
   }
 
   function pasangUI() {
+    $("btnPdf").addEventListener("click", buatPdf);
     bangunKatalogUI();
     try {
       var simpanan = JSON.parse(localStorage.getItem("dataGuruWeb") || "{}");
@@ -369,6 +370,85 @@
       }
     });
   }
+
+  /* ----------------------------- Pembuatan PDF (cetak) ----------------------------- */
+  var judulAsliPdf = null;
+
+  function setUkuranPagePdf() {
+    var st = document.getElementById("pdfPageSize");
+    if (st) st.remove();
+    var teks = "Letter";
+    var sec = document.querySelector("#pdfArea .docx-wrapper section");
+    if (sec) {
+      var gaya = sec.getAttribute("style") || "";
+      var mw = gaya.match(/width:\s*([\d.]+)pt/);
+      var mh = gaya.match(/min-height:\s*([\d.]+)pt/);
+      if (mw && mh) {
+        teks = (parseFloat(mw[1]) * 25.4 / 72).toFixed(1) + "mm " +
+               (parseFloat(mh[1]) * 25.4 / 72).toFixed(1) + "mm";
+      }
+    }
+    st = document.createElement("style");
+    st.id = "pdfPageSize";
+    st.textContent = "@page{size:" + teks + ";margin:0}";
+    document.head.appendChild(st);
+  }
+
+  function bersihPdf() {
+    var area = $("pdfArea");
+    if (area) area.innerHTML = "";
+    var st = document.getElementById("pdfPageSize");
+    if (st) st.remove();
+    if (judulAsliPdf) { document.title = judulAsliPdf; judulAsliPdf = null; }
+  }
+
+  async function buatPdf() {
+    var status = $("status");
+    var btnPdf = $("btnPdf");
+    var btn = $("btnBuat");
+    var dipilih = Array.prototype.map.call(document.querySelectorAll(".dev:checked"), function (c) { return c.value; });
+    if (!dipilih.length) { status.innerHTML = '<span class="err">Centang dulu minimal 1 perangkat.</span>'; return; }
+    var data = {};
+    KOLOM_DATA.forEach(function (k) { data[k] = ($(k).value || "").trim(); });
+    if (!data.nama_sekolah || !data.nama_guru) {
+      status.innerHTML = '<span class="err">Nama sekolah dan nama guru wajib diisi.</span>'; return;
+    }
+    if (!global.docx || !global.docx.renderAsync) {
+      status.innerHTML = '<span class="err">Pustaka PDF (docx-preview) belum termuat. Periksa koneksi internet lalu muat ulang halaman.</span>'; return;
+    }
+    try { localStorage.setItem("dataGuruWeb", JSON.stringify(data)); } catch (e) { /* abaikan */ }
+    btn.disabled = true; btnPdf.disabled = true;
+    try {
+      status.textContent = "Menyiapkan gambar…";
+      var imgs = {
+        ttd_guru: await ambilGambar("ttd_guru"),
+        ttd_kepala: await ambilGambar("ttd_kepala"),
+        cap_sekolah: await ambilGambar("cap_sekolah")
+      };
+      var area = $("pdfArea");
+      area.innerHTML = "";
+      for (var i = 0; i < dipilih.length; i++) {
+        status.textContent = "Merender PDF " + (i + 1) + "/" + dipilih.length + ": " + dipilih[i] + " …";
+        var template = await ambilTemplate(dipilih[i]);
+        var hasil = await buatDocxTerisi(template, data, imgs);
+        await global.docx.renderAsync(hasil.slice().buffer, area, document.body, {
+          inWrapper: true, ignoreWidth: false, ignoreHeight: false,
+          breakPages: true, className: "docx", useBase64URL: true
+        });
+      }
+      setUkuranPagePdf();
+      judulAsliPdf = document.title;
+      document.title = "Perangkat Pembelajaran";
+      status.innerHTML = '<span class="ok">Membuka dialog cetak — pilih “Simpan sebagai PDF” untuk menyimpan berkasnya.</span>';
+      setTimeout(function () { window.print(); }, 80);
+    } catch (e) {
+      status.innerHTML = '<span class="err">Gagal membuat PDF: ' + (e && e.message ? e.message : e) + '</span>';
+      bersihPdf();
+    } finally {
+      btn.disabled = false; btnPdf.disabled = false;
+    }
+  }
+  window.addEventListener("afterprint", bersihPdf);
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pasangUI);
   else pasangUI();
