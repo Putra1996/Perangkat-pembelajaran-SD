@@ -69,7 +69,7 @@ u3 = UU("5.3", "Diskusi Aktif lan Presentasi: Pendapat, Bukti, lan Tanggapan", E
      "Guru memastikan semua anggota bicara dan tanggapan tetap santun berbasis bukti."],
     ["Ungkapna pendapat lan buktimu.",
      "Tanggapi pendapat kancamu.",
-     "Ringkesa diskusimu.",
+     "Ringkesna diskusimu.",
      "Isilah: Pendapatku ______ amarga ______."],
     [("Diskusi bukti", "Pendapat didukung bukti teks"),
      ("Menanggapi berbukti", "Sarujuk-bedha nganggo bukti"),

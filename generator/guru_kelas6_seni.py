@@ -71,7 +71,7 @@ u3 = UU("6.3", "Tari Tradisi: Unsur Pendukung dan Rangkaian Gerak Berdesain", E_
      "Rangkai gerak kelompokmu.",
      "Isilah: Tari kami berpijak pada _______."],
     [("Tari tradisi", "Mengamati bentuk dan makna daerah"),
-     ("Unsur pendukung", "Gerak-irigan-properti-kostum teridentifikasi"),
+     ("Unsur pendukung", "Gerak-iringan-properti-kostum teridentifikasi"),
      ("Rangkai gerak", "Desain kelompok tradisi/kreasi"),
      ("Apresiasi tari", "Menilai penampilan teman santun")],
     ("Mengamati penghargaan tradisi dan kekompakan gerak.",

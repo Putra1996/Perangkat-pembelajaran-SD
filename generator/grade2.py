@@ -430,7 +430,7 @@ SUMATIF_2 = [
     {"sem": "Genap", "elemen": "Memilih Hidup yang Menyehatkan", "indikator": "Lingkungan sehat",
      "bentuk": "Pilihan Ganda",
      "soal": "Contoh menjaga lingkungan sehat adalah ....",
-     "opsi": ["a. Membuang sampah sembarangan", "b. Memilah & membersihkan", "c. BIarkan kotor", "d. Tidak menyiram"], "kunci": "b. Memilah & membersihkan",
+     "opsi": ["a. Membuang sampah sembarangan", "b. Memilah & membersihkan", "c. Biarkan kotor", "d. Tidak menyiram"], "kunci": "b. Memilah & membersihkan",
      "pedoman": "Kunci b; kebersihan mencegah penyakit."},
     {"sem": "Genap", "elemen": "Memilih Hidup yang Menyehatkan", "indikator": "Praktik 3R",
      "bentuk": "Uraian/Kinerja",
