@@ -654,6 +654,100 @@ CP_JAWA_C = {
 }
 
 
+# --- Kokurikuler (Pembelajaran Mendalam) -------------------------------------
+# Sumber: Permendikdasmen No. 13 Tahun 2025 Pasal 16-19 (kompetensi, muatan
+# tema, beban belajar tahunan), Permendikdasmen No. 10 Tahun 2025 (Standar
+# Kompetensi Lulusan: 8 Dimensi Profil Lulusan), dan Panduan Kokurikuler
+# Kemendikdasmen Tahun 2025. Rumusan di bawah disadur dari definisi delapan
+# dimensi dalam panduan dan disesuaikan per fase; guru wajib mencocokkan
+# dengan panduan resmi dan kebijakan satuan pendidikan.
+PROFIL_LULUSAN8 = ["Keimanan & Ketakwaan", "Kewargaan", "Penalaran Kritis",
+                   "Kreativitas", "Kolaborasi", "Kemandirian", "Kesehatan",
+                   "Komunikasi"]
+
+CP_KOKU_A = {
+    "Keimanan & Ketakwaan":
+        "Peserta didik berdoa dan bersyukur atas nikmat Tuhan dalam kegiatan sehari-hari, "
+        "berbuat baik kepada sesama, serta menunjukkan kepedulian sederhana terhadap "
+        "lingkungan sebagai ciptaan Tuhan dengan pendampingan guru.",
+    "Kewargaan":
+        "Peserta didik mengenal aturan kelas dan sekolah, menaatinya dengan bantuan guru, "
+        "menghargai perbedaan teman, serta menjaga kebersihan dan ketertiban lingkungan sekolah.",
+    "Penalaran Kritis":
+        "Peserta didik mengajukan pertanyaan sederhana, mengamati benda/peristiwa di sekitar, "
+        "dan menyebutkan sebab-akibat yang paling dekat dengan pengalamannya sehari-hari.",
+    "Kreativitas":
+        "Peserta didik membuat karya sederhana dari bahan di sekitar dan mengemukakan gagasan "
+        "baru dalam bentuk gambar, gerak, atau benda dengan bimbingan guru.",
+    "Kolaborasi":
+        "Peserta didik bekerja bersama teman dalam kelompok kecil, bergiliran menggunakan alat, "
+        "saling membantu, dan menyelesaikan tugas bersama dengan arahan guru.",
+    "Kemandirian":
+        "Peserta didik melakukan kebiasaan harian (bangun pagi, beribadah, tidur cepat, belajar) "
+        "dengan pengingat dan contoh, serta berani mencoba tugas sederhana secara mandiri.",
+    "Kesehatan":
+        "Peserta didik mempraktikkan cuci tangan, sarapan sehat, olahraga/bermain aman, dan "
+        "menjaga kebersihan diri serta lingkungan kelas untuk tubuh yang bugar.",
+    "Komunikasi":
+        "Peserta didik menyimak, bertanya, bercerita, dan menanggapi dengan kalimat sederhana "
+        "yang santun dalam kegiatan kelompok dan presentasi karya sederhana.",
+}
+
+CP_KOKU_B = {
+    "Keimanan & Ketakwaan":
+        "Peserta didik membiasakan doa dan rasa syukur, mengaitkannya dengan kepedulian nyata "
+        "terhadap sesama dan lingkungan (tanaman, air, kebersihan) melalui aksi proyek sederhana.",
+    "Kewargaan":
+        "Peserta didik menghargai keberagaman dan kearifan lokal di lingkungannya, menaati aturan "
+        "bersama yang disepakati, dan ikut menjaga keberlanjutan lingkungan sekolah dan sekitarnya.",
+    "Penalaran Kritis":
+        "Peserta didik mengamati dan mencatat data sederhana (jumlah sampah, penggunaan air), "
+        "mengelompokkan informasi, serta mengusulkan solusi berdasarkan pengamatan kelompoknya.",
+    "Kreativitas":
+        "Peserta didik merancang dan membuat produk/aksi sederhana (kompos, tempat sampah pilah, "
+        "poster kampanye) dari bahan bekas/lokal untuk menjawab masalah di sekitarnya.",
+    "Kolaborasi":
+        "Peserta didik membagi peran dalam proyek lintas disiplin, bekerja sama menyelesaikan "
+        "tahapan proyek, dan saling menghargai kontribusi anggota kelompoknya.",
+    "Kemandirian":
+        "Peserta didik merencanakan target kebiasaan 7KAIH pribadi, mencatatnya dalam jurnal, "
+        "serta bertanggung jawab menyelesaikan bagian tugas kelompok dan mengevaluasi diri.",
+    "Kesehatan":
+        "Peserta didik menerapkan pola hidup bersih dan sehat (makan bergizi, olahraga, tidur cukup), "
+        "menolak perundungan, dan mengampanyekan kebiasaan sehat di kelas.",
+    "Komunikasi":
+        "Peserta didik menyusun laporan/jurnal proyek bergambar, mempresentasikan hasil kerja "
+        "kelompoknya dengan runtut dan santun, serta menanggapi pertanyaan sederhana.",
+}
+
+CP_KOKU_C = {
+    "Keimanan & Ketakwaan":
+        "Peserta didik merefleksikan rasa syukur dan tanggung jawab moral terhadap lingkungan dan "
+        "sesama, mewujudkannya dalam aksi nyata yang terencana dan berkelanjutan di sekolah/masyarakat.",
+    "Kewargaan":
+        "Peserta didik menganalisis isu lingkungan dan sosial di sekitarnya, menghargai kearifan "
+        "lokal dan keberagaman, serta mengusulkan dan melaksanakan solusi melalui musyawarah kelas.",
+    "Penalaran Kritis":
+        "Peserta didik melakukan investigasi sederhana (mengumpulkan, mengolah, dan menyajikan data), "
+        "menilai bukti, mengevaluasi alternatif solusi, dan menarik kesimpulan untuk pengambilan keputusan.",
+    "Kreativitas":
+        "Peserta didik merancang inovasi/produk tepat guna (produk lingkungan, karya kampanye, rekayasa "
+        "sederhana) secara mandiri/berkelompok, mengujinya, dan memperbaikinya berdasarkan umpan balik.",
+    "Kolaborasi":
+        "Peserta didik memimpin dan berkolaborasi dalam proyek lintas disiplin dan lintas kelas, "
+        "berbagi peran, mengelola konflik secara santun, dan menyelesaikan proyek tepat waktu.",
+    "Kemandirian":
+        "Peserta didik menetapkan tujuan pribadi dan kelompok, mengelola waktu dan sumber daya proyek, "
+        "mengevaluasi kemajuan diri (termasuk jurnal 7KAIH), dan menyiapkan keberlanjutan kebiasaan di jenjang berikutnya.",
+    "Kesehatan":
+        "Peserta didik menganalisis kebiasaan hidup sehat fisik dan mental, menerapkan rencana hidup sehat, "
+        "serta menjadi teladan dan juru kampanye anti-perundungan dan kesehatan lingkungan.",
+    "Komunikasi":
+        "Peserta didik menyusun dan mempublikasikan laporan/hasil proyek (laporan tertulis, buletin, pameran) "
+        "dengan bukti yang jelas, mempresentasikan secara persuasif dan santun, serta menanggapi audiens.",
+}
+
+
 def kn(sem, elemen, indikator, soal, kunci, pedoman, bentuk="Uraian/Kinerja"):
     return {"sem": sem, "elemen": elemen, "indikator": indikator,
             "bentuk": bentuk, "soal": soal, "kunci": kunci, "pedoman": pedoman}

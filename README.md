@@ -72,19 +72,25 @@ pada masa transisi mengikuti ketentuan satuan pendidikan.
 | Muatan Lokal Bahasa Jawa (Fase B) | IV | `output/GuruKelasIV_BahasaJawa_TA2026-2027.docx` | 72 |
 | Muatan Lokal Bahasa Jawa (Fase C) | V | `output/GuruKelasV_BahasaJawa_TA2026-2027.docx` | 72 |
 | Muatan Lokal Bahasa Jawa (Fase C) | VI | `output/GuruKelasVI_BahasaJawa_TA2026-2027.docx` | 64 |
+| Kokurikuler Pembelajaran Mendalam (Fase A) | I | `output/GuruKelasI_Kokurikuler_TA2026-2027.docx` | 216 |
+| Kokurikuler Pembelajaran Mendalam (Fase A) | II | `output/GuruKelasII_Kokurikuler_TA2026-2027.docx` | 216 |
+| Kokurikuler Pembelajaran Mendalam (Fase B) | III | `output/GuruKelasIII_Kokurikuler_TA2026-2027.docx` | 252 |
+| Kokurikuler Pembelajaran Mendalam (Fase B) | IV | `output/GuruKelasIV_Kokurikuler_TA2026-2027.docx` | 252 |
+| Kokurikuler Pembelajaran Mendalam (Fase C) | V | `output/GuruKelasV_Kokurikuler_TA2026-2027.docx` | 252 |
+| Kokurikuler Pembelajaran Mendalam (Fase C) | VI | `output/GuruKelasVI_Kokurikuler_TA2026-2027.docx` | 224 |
 
-Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kelas VI mengikuti 32 minggu efektif (16 ganjil + 16 genap). JP PAI adalah intrakurikuler (3 JP/minggu); kokurikuler PAI (1 JP/minggu) dikelola terpisah oleh sekolah. Muatan Lokal Bahasa Jawa dialokasikan 2 JP/minggu (72 JP untuk Kelas I–V; 64 JP untuk Kelas VI) sesuai struktur kurikulum Permendikdasmen 13/2025 dan Pergub Jateng tentang Bahasa Jawa; perangkat ini disusun untuk konteks SD di Klumprit, Nusawungu, Cilacap (dialek Banyumasan ngoko lugu sebagai pijakan lisan, dengan pengenalan krama andhap/inggil bertahap).
+Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kelas VI mengikuti 32 minggu efektif (16 ganjil + 16 genap). JP PAI adalah intrakurikuler (3 JP/minggu); kokurikuler PAI (1 JP/minggu) dikelola terpisah oleh sekolah. Muatan Lokal Bahasa Jawa dialokasikan 2 JP/minggu (72 JP untuk Kelas I–V; 64 JP untuk Kelas VI) sesuai struktur kurikulum Permendikdasmen 13/2025 dan Pergub Jateng tentang Bahasa Jawa; perangkat ini disusun untuk konteks SD di Klumprit, Nusawungu, Cilacap (dialek Banyumasan ngoko lugu sebagai pijakan lisan, dengan pengenalan krama andhap/inggil bertahap). Kokurikuler (216 JP untuk Kelas I–II, 252 JP untuk Kelas III–V, 224 JP untuk Kelas VI) mengikuti Permendikdasmen 13/2025 Pasal 16–19 dan Panduan Kokurikuler 2025: beban belajar tahunan melalui pembelajaran kolaboratif lintas disiplin dan/atau Gerakan Tujuh Kebiasaan Anak Indonesia Hebat (7KAIH) untuk memperkuat 8 Dimensi Profil Lulusan (Permendikdasmen 10/2025), dinilai dengan rubrik BB–MB–BSH–SB dan dilaporkan deskriptif pada kolom kokurikuler rapor — bukan sebagai mata pelajaran intrakurikuler tersendiri.
 
 ## Roadmap
 
-Perangkat Guru Kelas I–VI, PJOK, PAI, Bahasa Inggris Kelas III–VI, dan Muatan Lokal Bahasa Jawa Kelas I–VI telah lengkap dibuild. Kokurikuler/P5, muatan lokal lain, serta penyesuaian sarana sekolah dapat dikembangkan selanjutnya sesuai kebutuhan satuan pendidikan.
+Perangkat Guru Kelas I–VI, PJOK, PAI, Bahasa Inggris Kelas III–VI, Muatan Lokal Bahasa Jawa Kelas I–VI, dan Kokurikuler Kelas I–VI telah lengkap dibuild. Muatan lokal lain serta penyesuaian sarana sekolah dapat dikembangkan selanjutnya sesuai kebutuhan satuan pendidikan.
 
 ## Membangun ulang
 
 ```bash
 cd generator
 python3 build_all.py    # PJOK Kelas I-VI
-python3 build_guru.py   # Guru Kelas, PAI, Bahasa Inggris, Bahasa Jawa, KKA
+python3 build_guru.py   # Guru Kelas, PAI, Bahasa Inggris, Bahasa Jawa, Kokurikuler, KKA
 ```
 
 Hasil .docx ditulis ke folder `output/`.

@@ -243,11 +243,16 @@ def build_cover(doc, g):
     t = make_table(doc, ["Unsur", "Keterangan"], info, widths=[5, 11], font_size=11,
                    align_center_cols=[], zebra=True)
     spacer(doc, 30)
-    P(doc, "Dokumen ini disusun berdasarkan Capaian Pembelajaran " +
-      g.get('mapel_nama', "PJOK"), italic=True, size=10,
-      align=WD_ALIGN_PARAGRAPH.CENTER)
-    P(doc, "Keputusan Kepala BSKAP Nomor 046/H/KR/2025 dan Permendikdasmen Nomor 13 Tahun 2025.",
-      italic=True, size=10, align=WD_ALIGN_PARAGRAPH.CENTER)
+    if g.get('dasar_cover'):
+        for baris in g['dasar_cover']:
+            P(doc, baris, italic=True, size=10,
+              align=WD_ALIGN_PARAGRAPH.CENTER)
+    else:
+        P(doc, "Dokumen ini disusun berdasarkan Capaian Pembelajaran " +
+          g.get('mapel_nama', "PJOK"), italic=True, size=10,
+          align=WD_ALIGN_PARAGRAPH.CENTER)
+        P(doc, "Keputusan Kepala BSKAP Nomor 046/H/KR/2025 dan Permendikdasmen Nomor 13 Tahun 2025.",
+          italic=True, size=10, align=WD_ALIGN_PARAGRAPH.CENTER)
     page_break(doc)
 
 
@@ -274,9 +279,13 @@ def build_identitas(doc, g):
 def build_cp(doc, g, CP):
     mapel = g.get('mapel_nama', "PJOK")
     h1(doc, f"B1. CAPAIAN PEMBELAJARAN (CP) {g.get('mapel', 'PJOK')}")
-    P(doc, f"Fase {g['fase']} (Kelas {g['kelas']}). Sumber: Keputusan Kepala BSKAP Nomor 046/H/KR/2025 "
-           f"tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, "
-           f"dan Menengah. {mapel} memiliki {len(CP[g['fase']])} elemen.", italic=True, size=9)
+    if g.get('cp_sumber'):
+        P(doc, f"Fase {g['fase']} (Kelas {g['kelas']}). {g['cp_sumber']} "
+               f"{mapel} memiliki {len(CP[g['fase']])} elemen.", italic=True, size=9)
+    else:
+        P(doc, f"Fase {g['fase']} (Kelas {g['kelas']}). Sumber: Keputusan Kepala BSKAP Nomor 046/H/KR/2025 "
+               f"tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, "
+               f"dan Menengah. {mapel} memiliki {len(CP[g['fase']])} elemen.", italic=True, size=9)
     spacer(doc, 4)
     rows = []
     for e, teks in CP[g['fase']].items():
@@ -408,7 +417,7 @@ def build_b3_atp(doc, g):
 
 
 def build_b4_kktp(doc, g):
-    h1(doc, "B4. KRITERIA KETERTcapAIAN TUJUAN PEMBELAJARAN (KKTP)")
+    h1(doc, "B4. KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN (KKTP)")
     P(doc, "Setiap TP dilengkapi indikator, Kriteria Ketercapaian Minimum (KKM), dan rubrik penilaian "
            "berbasis deskripsi (skala 1–4).", italic=True, size=9)
     spacer(doc, 4)
@@ -627,14 +636,56 @@ def build_b11_asesmen(doc, g):
         spacer(doc, 4)
         # skor
         total_pg = sum(1 for it in items if it['bentuk'] == 'Pilihan Ganda')
-        P(doc, f"Skor maksimal: {len(items)} soal (masing-masing 1–10 skala guru; konversi ke 100). "
-               f"Nilai akhir = (skor diperoleh / skor maksimal) × 100. KKM = 70.", size=9)
+        if g.get('kokurikuler'):
+            P(doc, "Penilaian sumatif kokurikuler berbentuk penilaian proyek, unjuk kerja, observasi, "
+                   "dan portofolio dengan rubrik BB (Belum Berkembang), MB (Mulai Berkembang), BSH "
+                   "(Berkembang Sesuai Harapan), dan SB (Sangat Berkembang). Hasil dilaporkan secara "
+                   "deskriptif pada kolom kokurikuler rapor dan tidak dikonversi ke KKM intrakurikuler.", size=9)
+        else:
+            P(doc, f"Skor maksimal: {len(items)} soal (masing-masing 1–10 skala guru; konversi ke 100). "
+                   f"Nilai akhir = (skor diperoleh / skor maksimal) × 100. KKM = 70.", size=9)
         spacer(doc, 6)
 
 
 # ===================== B12. Rubrik =====================
 def build_b12_rubrik(doc, g):
     h1(doc, "B12. RUBRIK PENILAIAN (SIKAP, PENGETAHUAN, KETERAMPILAN)")
+    if g.get('kokurikuler'):
+        P(doc, "Rubrik kokurikuler menilai proses dan hasil proyek terhadap 8 Dimensi Profil Lulusan "
+               "dengan skala BB–MB–BSH–SB (Belum Berkembang, Mulai Berkembang, Berkembang Sesuai "
+               "Harapan, Sangat Berkembang), sesuai Panduan Kokurikuler Kemendikdasmen Tahun 2025.", italic=True, size=9)
+        spacer(doc, 3)
+        h2(doc, "12.1 Rubrik Capaian Dimensi Profil Lulusan (Sikap & Karakter)")
+        skala = [
+            ["SB — Sangat Berkembang", "4", "Melakukan kebiasaan/proyek mandiri & konsisten, membantu teman, memberi teladan tanpa diingatkan."],
+            ["BSH — Berkembang Sesuai Harapan", "3", "Melakukan dengan konsisten sesuai tahap fase, kadang masih perlu pengingat ringan."],
+            ["MB — Mulai Berkembang", "2", "Melakukan dengan bantuan/pengingat guru atau teman; belum konsisten."],
+            ["BB — Belum Berkembang", "1", "Belum melakukan; perlu pendampingan penuh dan contoh berulang."],
+        ]
+        make_table(doc, ["Kategori", "Skor", "Deskripsi"], skala,
+                   widths=[5, 1.5, 10], font_size=9, align_center_cols=[1])
+        spacer(doc, 6)
+        h2(doc, "12.2 Rubrik Pemahaman Isu (Pengetahuan)")
+        pk = [
+            ["SB — Sangat Berkembang", "4", "Menjelaskan isu/proyek & kaitan lintas disiplin dengan tepat dan runtut."],
+            ["BSH — Berkembang Sesuai Harapan", "3", "Menjelaskan isu utama proyek dengan tepat; kaitan lintas disiplin cukup jelas."],
+            ["MB — Mulai Berkembang", "2", "Menjelaskan sebagian isu dengan bantuan; masih bingung kaitan antarunsur."],
+            ["BB — Belum Berkembang", "1", "Belum dapat menjelaskan isu proyek meski dibantu."],
+        ]
+        make_table(doc, ["Kategori", "Skor", "Kriteria"], pk,
+                   widths=[5, 1.5, 10], font_size=9, align_center_cols=[1])
+        spacer(doc, 6)
+        h2(doc, "12.3 Rubrik Keterampilan Proyek (Unjuk Kerja / Kinerja Kelompok)")
+        kt = [
+            ["SB — Sangat Berkembang", "4", "Produk/aksi selesai tepat guna, rapi, aman; proses kolaboratif mandiri; refleksi mendalam."],
+            ["BSH — Berkembang Sesuai Harapan", "3", "Produk/aksi selesai sesuai rencana dengan bantuan sewajarnya; refleksi cukup."],
+            ["MB — Mulai Berkembang", "2", "Produk/aksi selesai sebagian atau dengan bantuan besar; refleksi sederhana."],
+            ["BB — Belum Berkembang", "1", "Produk/aksi belum selesai atau tidak aman; perlu pendampingan penuh."],
+        ]
+        make_table(doc, ["Kategori", "Skor", "Kriteria"], kt,
+                   widths=[5, 1.5, 10], font_size=9, align_center_cols=[1])
+        spacer(doc, 4)
+        return
     # Sikap
     h2(doc, "12.1 Rubrik Penilaian Sikap (Observasi)")
     sikap = [
