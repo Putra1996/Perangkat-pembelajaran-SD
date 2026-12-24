@@ -578,6 +578,82 @@ CP_ING_C = {
 }
 
 
+# CP Muatan Lokal Bahasa Jawa Jenjang SD Provinsi Jawa Tengah
+# (Pedoman Kurikulum Mulok Bahasa Jawa, SK Disdikbud Prov. Jateng
+# No. 423.5/04678 Tahun 2022; disadur per elemen — guru wajib mencocokkan
+# dengan dokumen resmi provinsi/satuan pendidikan). Untuk wilayah
+# Banyumasan (termasuk Cilacap) ragam ngoko lugu dialek setempat dipakai
+# sebagai pijakan, dilanjutkan pengenalan krama andhap/lugu sesuai lawan bicara.
+CP_JAWA_A = {
+    "Menyimak":
+        "Peserta didik mampu memahami pesan lisan berupa tembang dolanan, dongeng "
+        "(fabel), dan instruksi lisan berbahasa Jawa tentang diri dan lingkungan "
+        "sekitarnya; mampu menyimak bunyi huruf, suku kata, dan kata tentang "
+        "nama-nama benda, anggota tubuh, dan kata kerja dalam ragam ngoko dan krama.",
+    "Membaca dan Memirsa":
+        "Peserta didik mampu mengeja huruf, suku kata, dan kata tentang nama-nama "
+        "benda dan anggota tubuh dalam ragam ngoko dan krama, serta memahami "
+        "teks sederhana tentang diri dan lingkungan sekitarnya.",
+    "Berbicara dan Mempresentasikan":
+        "Peserta didik mampu melafalkan huruf, suku kata, dan kata dalam ragam "
+        "ngoko dan krama dengan tepat; berbicara dengan santun menggunakan volume "
+        "dan intonasi yang tepat; bertanya, menjawab, dan menanggapi komentar "
+        "orang lain dengan baik dan santun sesuai unggah-ungguh basa.",
+    "Menulis":
+        "Peserta didik mampu menulis kata dan kalimat sederhana berbahasa Jawa "
+        "tentang diri, benda, dan anggota tubuh dalam ragam ngoko (pengenalan "
+        "krama) sesuai kaidah unggah-ungguh basa.",
+}
+
+CP_JAWA_B = {
+    "Menyimak":
+        "Peserta didik mampu memahami dan menyampaikan gagasan dari teks "
+        "informasional serta pesan teks narasi sastra (cerita rakyat, geguritan, "
+        "tembang macapat Pocung dan Gambuh) dan nonsastra tentang tradisi/budaya "
+        "di lingkungan sekitarnya.",
+    "Membaca dan Memirsa":
+        "Peserta didik mampu membaca teks berbahasa Jawa dengan fasih; mampu "
+        "membaca dan menulis 20 huruf Jawa legena, pasangan, sandhangan swara, "
+        "sandhangan panyigeg wanda; memahami penokohan dan pesan cerita rakyat, "
+        "geguritan, dan tembang Pocung-Gambuh.",
+    "Berbicara dan Mempresentasikan":
+        "Peserta didik mampu berbicara dengan pilihan kata (ngoko/krama) sesuai "
+        "kaidah unggah-ungguh basa dalam kegiatan sehari-hari (misalnya sapa aruh "
+        "dan bertamu), menggunakan volume dan intonasi yang tepat, serta "
+        "menyampaikan informasi dalam dialog dengan sikap tubuh/gestur yang santun.",
+    "Menulis":
+        "Peserta didik mampu menulis teks narasi dan deskripsi berbahasa Jawa "
+        "sesuai kaidah unggah-ungguh basa dengan rangkaian kalimat yang beragam, "
+        "informasi yang lebih rinci dan akurat dengan topik yang beragam; mampu "
+        "menulis 20 aksara Jawa (legena), pasangan, sandhangan swara, sandhangan "
+        "panyigeg wanda; semakin terampil menulis tegak bersambung.",
+}
+
+CP_JAWA_C = {
+    "Menyimak":
+        "Peserta didik mampu memahami, mengolah, dan menginterpretasi informasi "
+        "dan pesan berbahasa Jawa ngoko dan krama dari paparan lisan dan tulis "
+        "tentang teks informasional dan teks sastra (geguritan, cerita legenda, "
+        "cerita wayang Pandawa dan Punakawan, tembang Macapat Maskumambang dan "
+        "Mijil), berupa fakta, prosedur, dan nilai-nilai.",
+    "Membaca dan Memirsa":
+        "Peserta didik mampu membaca dengan lancar dan indah; mengidentifikasi ide "
+        "pokok dari teks deskripsi/narasi dan nilai-nilai yang terkandung dalam "
+        "teks sastra (Macapat, geguritan, legenda, wayang Pandawa/Punakawan).",
+    "Berbicara dan Mempresentasikan":
+        "Peserta didik mampu berbicara dengan pilihan kata (ngoko/krama) sesuai "
+        "kaidah unggah-ungguh basa dan sikap tubuh/gestur yang santun; menanggapi "
+        "dan mempresentasikan informasi; berpartisipasi aktif dalam diskusi, "
+        "mengajukan dan menanggapi pertanyaan dengan tata caranya.",
+    "Menulis":
+        "Peserta didik mampu menulis teks berbahasa Jawa ngoko dan krama (narasi "
+        "dan deskripsi) dari gagasan, pengamatan, pengalaman, dan imajinasi; "
+        "menulis kalimat sederhana (tunggal) berhuruf Jawa sesuai kaidah; "
+        "menyampaikan perasaan secara indah dalam prosa dan geguritan dengan "
+        "kosakata secara kreatif.",
+}
+
+
 def kn(sem, elemen, indikator, soal, kunci, pedoman, bentuk="Uraian/Kinerja"):
     return {"sem": sem, "elemen": elemen, "indikator": indikator,
             "bentuk": bentuk, "soal": soal, "kunci": kunci, "pedoman": pedoman}

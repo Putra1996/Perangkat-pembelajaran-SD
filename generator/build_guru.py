@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Runner Guru Kelas, PAI, Bahasa Inggris & KKA. Saat ini: Guru Kelas I-IV
-(Fase A/B), Guru Kelas V-VI (Fase C), PAI Kelas I-VI, Bahasa Inggris
-Kelas III-VI, dan Koding/KA Kelas V-VI.
+"""Runner Guru Kelas, PAI, Bahasa Inggris, Muatan Lokal Bahasa Jawa & KKA.
+Saat ini: Guru Kelas I-IV (Fase A/B), Guru Kelas V-VI (Fase C), PAI Kelas I-VI,
+Bahasa Inggris Kelas III-VI, Muatan Lokal Bahasa Jawa Kelas I-VI, dan
+Koding/KA Kelas V-VI.
 Jalankan: python3 build_guru.py"""
 import os
 from docx_builder import generate_grade
@@ -45,6 +46,12 @@ from bahasa_inggris_kelas3 import GRADE3_ING, CP_ING3
 from bahasa_inggris_kelas4 import GRADE4_ING, CP_ING4
 from bahasa_inggris_kelas5 import GRADE5_ING, CP_ING5
 from bahasa_inggris_kelas6 import GRADE6_ING, CP_ING6
+from bahasa_jawa_kelas1 import GRADE1_JAWA, CP_JAWA1
+from bahasa_jawa_kelas2 import GRADE2_JAWA, CP_JAWA2
+from bahasa_jawa_kelas3 import GRADE3_JAWA, CP_JAWA3
+from bahasa_jawa_kelas4 import GRADE4_JAWA, CP_JAWA4
+from bahasa_jawa_kelas5 import GRADE5_JAWA, CP_JAWA5
+from bahasa_jawa_kelas6 import GRADE6_JAWA, CP_JAWA6
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "output")
 os.makedirs(OUT, exist_ok=True)
@@ -90,6 +97,12 @@ JOBS = [
     (GRADE4_ING, CP_ING4, "GuruKelasIV_BahasaInggris_TA2026-2027.docx"),
     (GRADE5_ING, CP_ING5, "GuruKelasV_BahasaInggris_TA2026-2027.docx"),
     (GRADE6_ING, CP_ING6, "GuruKelasVI_BahasaInggris_TA2026-2027.docx"),
+    (GRADE1_JAWA, CP_JAWA1, "GuruKelasI_BahasaJawa_TA2026-2027.docx"),
+    (GRADE2_JAWA, CP_JAWA2, "GuruKelasII_BahasaJawa_TA2026-2027.docx"),
+    (GRADE3_JAWA, CP_JAWA3, "GuruKelasIII_BahasaJawa_TA2026-2027.docx"),
+    (GRADE4_JAWA, CP_JAWA4, "GuruKelasIV_BahasaJawa_TA2026-2027.docx"),
+    (GRADE5_JAWA, CP_JAWA5, "GuruKelasV_BahasaJawa_TA2026-2027.docx"),
+    (GRADE6_JAWA, CP_JAWA6, "GuruKelasVI_BahasaJawa_TA2026-2027.docx"),
 ]
 
 if __name__ == "__main__":

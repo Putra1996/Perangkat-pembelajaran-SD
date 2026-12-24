@@ -9,8 +9,9 @@ rekapitulasi ketercapaian TP).
 
 CP disadur dari Keputusan Kepala BSKAP Nomor 046/H/KR/2025, kecuali
 Pendidikan Agama Islam dan Budi Pekerti yang mengikuti Keputusan Kepala
-BKPDM Nomor 020 Tahun 2026. Guru wajib mencocokkan kembali dengan dokumen
-resmi satuan pendidikannya. Data yang
+BKPDM Nomor 020 Tahun 2026, dan Muatan Lokal Bahasa Jawa yang mengikuti
+pedoman Disdikbud Provinsi Jawa Tengah (SK No. 423.5/04678/2022). Guru wajib
+mencocokkan kembali dengan dokumen resmi satuan pendidikannya. Data yang
 belum tersedia (nama sekolah/guru, dsb.) ditulis sebagai `[ISI DATA]`.
 JP yang dipakai adalah alokasi intrakurikuler (1 JP = 35 menit); alokasi
 Projek Penguatan Profil Pelajar Pancasila (P5) dikelola terpisah oleh sekolah.
@@ -65,19 +66,25 @@ pada masa transisi mengikuti ketentuan satuan pendidikan.
 | Bahasa Inggris (Fase B) | IV | `output/GuruKelasIV_BahasaInggris_TA2026-2027.docx` | 72 |
 | Bahasa Inggris (Fase C) | V | `output/GuruKelasV_BahasaInggris_TA2026-2027.docx` | 72 |
 | Bahasa Inggris (Fase C) | VI | `output/GuruKelasVI_BahasaInggris_TA2026-2027.docx` | 64 |
+| Muatan Lokal Bahasa Jawa (Fase A) | I | `output/GuruKelasI_BahasaJawa_TA2026-2027.docx` | 72 |
+| Muatan Lokal Bahasa Jawa (Fase A) | II | `output/GuruKelasII_BahasaJawa_TA2026-2027.docx` | 72 |
+| Muatan Lokal Bahasa Jawa (Fase B) | III | `output/GuruKelasIII_BahasaJawa_TA2026-2027.docx` | 72 |
+| Muatan Lokal Bahasa Jawa (Fase B) | IV | `output/GuruKelasIV_BahasaJawa_TA2026-2027.docx` | 72 |
+| Muatan Lokal Bahasa Jawa (Fase C) | V | `output/GuruKelasV_BahasaJawa_TA2026-2027.docx` | 72 |
+| Muatan Lokal Bahasa Jawa (Fase C) | VI | `output/GuruKelasVI_BahasaJawa_TA2026-2027.docx` | 64 |
 
-Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kelas VI mengikuti 32 minggu efektif (16 ganjil + 16 genap). JP PAI adalah intrakurikuler (3 JP/minggu); kokurikuler PAI (1 JP/minggu) dikelola terpisah oleh sekolah.
+Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kelas VI mengikuti 32 minggu efektif (16 ganjil + 16 genap). JP PAI adalah intrakurikuler (3 JP/minggu); kokurikuler PAI (1 JP/minggu) dikelola terpisah oleh sekolah. Muatan Lokal Bahasa Jawa dialokasikan 2 JP/minggu (72 JP untuk Kelas I–V; 64 JP untuk Kelas VI) sesuai struktur kurikulum Permendikdasmen 13/2025 dan Pergub Jateng tentang Bahasa Jawa; perangkat ini disusun untuk konteks SD di Klumprit, Nusawungu, Cilacap (dialek Banyumasan ngoko lugu sebagai pijakan lisan, dengan pengenalan krama andhap/inggil bertahap).
 
 ## Roadmap
 
-Perangkat Guru Kelas I–VI, PJOK, PAI, dan Bahasa Inggris Kelas III–VI telah lengkap dibuild. Muatan lokal, kokurikuler/P5, serta penyesuaian sarana sekolah dapat dikembangkan selanjutnya sesuai kebutuhan satuan pendidikan.
+Perangkat Guru Kelas I–VI, PJOK, PAI, Bahasa Inggris Kelas III–VI, dan Muatan Lokal Bahasa Jawa Kelas I–VI telah lengkap dibuild. Kokurikuler/P5, muatan lokal lain, serta penyesuaian sarana sekolah dapat dikembangkan selanjutnya sesuai kebutuhan satuan pendidikan.
 
 ## Membangun ulang
 
 ```bash
 cd generator
 python3 build_all.py    # PJOK Kelas I-VI
-python3 build_guru.py   # Guru Kelas I-VI dan KKA Kelas V-VI
+python3 build_guru.py   # Guru Kelas, PAI, Bahasa Inggris, Bahasa Jawa, KKA
 ```
 
 Hasil .docx ditulis ke folder `output/`.
