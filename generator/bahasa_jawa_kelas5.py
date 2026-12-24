@@ -289,7 +289,7 @@ GRADE5_JAWA = {
     "minggu": 36, "ganjil": 18, "genap": 18,
     "mapel": "Bahasa Jawa (Muatan Lokal)", "mapel_nama": "Bahasa Jawa",
     "mapel_full": "BAHASA JAWA (MUATAN LOKAL)",
-    "guru_label": "[ISI DATA: Nama Lengkap Guru Bahasa Jawa] — SD [ISI DATA: Nama Sekolah], Klumprit, Nusawungu, Cilacap",
+    "guru_label": "[ISI DATA: Nama Lengkap Guru Bahasa Jawa] — SD [ISI DATA: Nama Sekolah]",
     "profil": PROFIL,
     "units": [u1, u2, u3, u4, u5, u6, u7, u8],
     "sumatif": SUMATIF_JAWA5,
