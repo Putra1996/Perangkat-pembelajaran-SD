@@ -51,7 +51,16 @@ FORMAT_OK = {"docx", "pdf", "both"}
 
 
 def _cari_soffice():
-    return shutil.which("soffice") or shutil.which("libreoffice")
+    ditemukan = shutil.which("soffice") or shutil.which("libreoffice")
+    if ditemukan:
+        return ditemukan
+    if sys.platform.startswith("win"):
+        # Instalasi standar Windows tidak selalu menambahkan LibreOffice ke PATH.
+        for kand in (r"C:\Program Files\LibreOffice\program\soffice.exe",
+                     r"C:\Program Files (x86)\LibreOffice\program\soffice.exe"):
+            if os.path.isfile(kand):
+                return kand
+    return None
 
 
 def _konversi_pdf(docx_path, outdir, soffice, profil_dir):
