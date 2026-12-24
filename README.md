@@ -107,7 +107,7 @@ cd generator
 python3 web_app.py    # lalu buka http://127.0.0.1:8765 di browser
 ```
 
-Di halaman web: isi data sekolah/guru sekali, unggah gambar tanda tangan guru/kepala sekolah dan cap sekolah, centang perangkat yang diinginkan (PJOK, PAI, Guru Kelas I–VI per mata pelajaran, Bahasa Inggris, Bahasa Jawa, Kokurikuler, KKA — ada tombol "Semua PJOK", "Semua PAI", "Semua Guru Kelas 1–6"), lalu klik **Buat & Unduh (.zip)**. Dokumen `.docx` terisi lengkap (termasuk halaman pengesahan) diunduh sebagai satu ZIP. Data yang dikirim hanya diproses sementara dan dihapus setelah unduhan selesai (tidak ditulis ke `data_sekolah.json`).
+Di halaman web: isi data sekolah/guru sekali, unggah gambar tanda tangan guru/kepala sekolah dan cap sekolah, centang perangkat yang diinginkan (PJOK, PAI, Guru Kelas I–VI per mata pelajaran, Bahasa Inggris, Bahasa Jawa, Kokurikuler, KKA — ada tombol "Semua PJOK", "Semua PAI", "Semua Guru Kelas 1–6"), lalu klik **Buat & Unduh (.zip)**. Dokumen `.docx` terisi lengkap (termasuk halaman pengesahan) diunduh sebagai satu ZIP. Versi online juga punya tombol **Cetak / Simpan sebagai PDF**: dokumen terpilih yang sudah terisi di-render dengan pustaka `docx-preview` lalu dialog cetak browser terbuka — pilih tujuan “Simpan sebagai PDF” untuk mendapatkan satu berkas PDF berisi semua dokumen terpilih (disarankan Chrome/Edge). Data yang dikirim hanya diproses sementara dan dihapus setelah unduhan selesai (tidak ditulis ke `data_sekolah.json`).
 
 Cara lain tanpa membangun ulang (mengisi dokumen `.docx` yang sudah ada di `output/`):
 
