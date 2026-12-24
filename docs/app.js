@@ -426,12 +426,14 @@
       ".docx-wrapper{background:transparent!important;padding:0!important;align-items:flex-start!important}" +
       ".docx-wrapper>section.docx{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}" +
       ".docx-wrapper>section.docx:last-child{page-break-after:auto;break-after:auto}" +
-      /* Chrome gagal mem-fragmentasi kontainer flex (display:flex dari
-         docx-preview) saat mencetak: halaman bisa keluar kosong. Paksa
-         layout block khusus media cetak. */
+      /* Wrapper dibuat block agar daftar halaman terfragmentasi normal oleh
+         mesin cetak. Section SENGAJA tetap flex + min-height bawaan pustaka:
+         ukuran tiap halaman sudah dihitung pustaka persis satu halaman,
+         sehingga pagination cetak sama dengan pratinjau (tidak terpotong
+         di tengah baris). break-inside:avoid mencegah halaman terbelah. */
       "@media print{" +
       ".docx-wrapper{display:block!important}" +
-      "section.docx{display:block!important;height:auto!important;min-height:0!important}" +
+      "section.docx{break-inside:avoid!important;page-break-inside:avoid!important}" +
       ".docx-wrapper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
     return "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"utf-8\">" +
       "<title>Perangkat Pembelajaran</title>" +
