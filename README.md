@@ -127,6 +127,11 @@ python3 build_guru.py && python3 build_all.py   # bangun ulang -> semua dokumen 
 Daftar siswa kelas diimpor sekali, lalu nama-nama siswa otomatis masuk ke
 semua dokumen yang dibuat — tidak perlu mengedit satu-satu:
 
+- **Template CSV:** berkas `generator/template_siswa.csv` berisi header
+  `nama,nis,jk` dan tiga baris contoh fiktif — salin berkasnya, ganti
+  baris contoh dengan data nyata di Excel/Sheets (nis dan jk boleh
+  dikosongkan), lalu impor. Template yang sama juga dapat diunduh dari
+  tombol **Unduh Template Siswa** pada web lokal dan situs online.
 - **Lokal (generator):** simpan daftar sebagai CSV
   (`nama,nis,jk` — nis dan jk opsional; baris header boleh ada; satu nama
   per baris juga diterima), lalu jalankan
@@ -138,9 +143,10 @@ semua dokumen yang dibuat — tidak perlu mengedit satu-satu:
   Siswa*). Pada situs online data hanya tersimpan di localStorage browser.
 
 Hasil impor terisi pada: **B15 Rekapitulasi** (satu baris per siswa berisi
-No + Nama; kolom TP dikosongkan untuk nilai) dan **Jurnal Mengajar
-Harian** (jumlah peserta didik pada baris kehadiran). NIS/JK ikut
-tersimpan dalam data. Identitas siswa pada LKPD tetap berupa isian kosong
+No + Nama — nama ditambah NIS dalam kurung bila NIS terisi, agar peserta
+didik bernama sama dapat dibedakan; kolom TP dikosongkan untuk nilai) dan
+**Jurnal Mengajar Harian** (jumlah peserta didik pada baris kehadiran).
+NIS/JK ikut tersimpan lengkap dalam data. Identitas siswa pada LKPD tetap berupa isian kosong
 karena setiap peserta didik menerima lembarnya sendiri untuk diisi tangan.
 Tanpa impor, B15 memakai baris contoh `[ISI DATA]` seperti sebelumnya.
 

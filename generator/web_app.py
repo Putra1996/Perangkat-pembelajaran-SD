@@ -243,6 +243,7 @@ HTML = r"""<!DOCTYPE html>
     <div class="quick" style="margin-top:8px">
       <button type="button" id="btnSiswa">Muat Data Siswa dari Teks</button>
       <button type="button" id="btnSiswaKosong">Kosongkan Data Siswa</button>
+      <button type="button" id="btnTemplateSiswa">Unduh Template Siswa (.csv)</button>
     </div>
     <div class="hint" id="siswaInfo">Belum ada data siswa.</div>
   </section>
@@ -417,12 +418,25 @@ function uraiSiswa(teks) {
   });
   return validasiSiswa(hasil);
 }
+const ISI_TEMPLATE_SISWA = "nama,nis,jk\n" +
+  "Contoh Siswa Satu,1001,L\n" +
+  "Contoh Siswa Dua,1002,P\n" +
+  "Contoh Siswa Tiga,1003,L\n";
+function templateSiswaCsv() { return "\ufeff" + ISI_TEMPLATE_SISWA; }
+function unduhTemplateSiswa() {
+  const blob = new Blob([templateSiswaCsv()], {type: 'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'template_siswa.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 function perbaruiInfoSiswa(lst) {
   const el = document.getElementById('siswaInfo');
   if (!el) return;
   el.textContent = (lst && lst.length)
     ? 'Terbaca ' + lst.length + ' siswa (pertama: ' + lst[0].nama + '). Nama akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat.'
-    : 'Belum ada data siswa. Nama hasil impor akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat; data hanya tersimpan di browser ini.';
+    : 'Belum ada data siswa. Klik Unduh Template untuk berkas CSV-nya, isi di Excel/Sheets, lalu unggah kembali di sini. Nama hasil impor akan mengisi baris Rekapitulasi (B15, dengan NIS bila ada) dan jumlah peserta didik pada kehadiran jurnal; data hanya tersimpan di browser ini.';
 }
 function bacaSiswa() {
   const ta = document.getElementById('siswa_teks');
@@ -443,6 +457,8 @@ function bacaSiswa() {
   if (btn) btn.addEventListener('click', () => bacaSiswa());
   const btnK = document.getElementById('btnSiswaKosong');
   if (btnK) btnK.addEventListener('click', () => { ta.value = ''; bacaSiswa(); });
+  const btnT = document.getElementById('btnTemplateSiswa');
+  if (btnT) btnT.addEventListener('click', () => unduhTemplateSiswa());
   const berkas = document.getElementById('siswa_file');
   if (berkas) berkas.addEventListener('change', () => {
     const f = berkas.files && berkas.files[0];

@@ -29,6 +29,25 @@ CONFIG_PATH = os.path.join(DIR, "data_siswa.json")
 MAKS_SISWA = 1000
 MAKS_NAMA = 200
 
+# Isi template_siswa.csv (juga ditawarkan sebagai unduhan dari web lokal
+# dan situs): baris contoh FIKTIF yang wajib diganti/dihapus pengguna
+# sebelum impor. Kolom: nama,nis,jk (nis & jk boleh dikosongkan).
+ISI_TEMPLATE_SISWA = (
+    "nama,nis,jk\n"
+    "Contoh Siswa Satu,1001,L\n"
+    "Contoh Siswa Dua,1002,P\n"
+    "Contoh Siswa Tiga,1003,L\n"
+)
+
+
+def label_siswa(s):
+    """Teks nama untuk ditampilkan pada sel B15: nama + NIS bila ada,
+    agar peserta didik bernama sama dapat dibedakan. Tanpa NIS, nama
+    polos apa adanya."""
+    nama = str((s or {}).get("nama", "") or "")
+    nis = str((s or {}).get("nis", "") or "").strip()
+    return f"{nama} (NIS {nis})" if nis else nama
+
 _HEADER_NAMA = ("nama", "name", "namapesertadidik", "namasiswa", "siswa", "pesertadidik")
 _HEADER_NIS = ("nis", "nisn", "nomorinduk", "noinduk", "nomor")
 _HEADER_JK = ("jk", "jeniskelamin", "gender", "sex", "kelamin", "lp")

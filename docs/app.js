@@ -56,6 +56,33 @@
     return out.slice(0, 1000);
   }
 
+  function labelSiswa(s) {
+    var nama = String((s && s.nama) || "");
+    var nis = String((s && s.nis) || "").trim();
+    return nis ? (nama + " (NIS " + nis + ")") : nama;
+  }
+
+  var ISI_TEMPLATE_SISWA = "nama,nis,jk\n" +
+    "Contoh Siswa Satu,1001,L\n" +
+    "Contoh Siswa Dua,1002,P\n" +
+    "Contoh Siswa Tiga,1003,L\n";
+
+  function templateSiswaCsv() {
+    return "\ufeff" + ISI_TEMPLATE_SISWA;
+  }
+
+  function unduhTemplateSiswa() {
+    var blob = new Blob([templateSiswaCsv()], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "template_siswa.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
   function uraiSiswa(teks) {
     var rows = uraiBarisCsv(teks);
     var peta = { nama: 0, nis: 1, jk: 2 };
@@ -151,7 +178,7 @@
           p2 = s2 + 7;
         }
         if (selPos.length < 2) { keluar += baru; return; }
-        var teksSel = [String(i + 1), s.nama];
+        var teksSel = [String(i + 1), labelSiswa(s)];
         for (var k2 = 1; k2 >= 0; k2--) {
           var segSel = baru.slice(selPos[k2][0], selPos[k2][1]);
           baru = baru.slice(0, selPos[k2][0]) + gantiTeksSel(segSel, teksSel[k2]) + baru.slice(selPos[k2][1]);
@@ -383,6 +410,8 @@
   global.uraiSiswaBrowser = uraiSiswa;
   global.isiSiswaXmlBrowser = isiSiswaXml;
   global.validasiSiswaBrowser = validasiSiswa;
+  global.labelSiswaBrowser = labelSiswa;
+  global.templateSiswaCsvBrowser = templateSiswaCsv;
   global.JUDUL_TTD_BROWSER = JUDUL_TTD;
 
   /* ----------------------------- Antarmuka browser ----------------------------- */
@@ -471,7 +500,7 @@
     if (siswaState.length) {
       el.textContent = "Terbaca " + siswaState.length + " siswa (pertama: " + siswaState[0].nama + "). Nama akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat.";
     } else {
-      el.textContent = "Belum ada data siswa. Nama hasil impor akan mengisi baris Rekapitulasi (B15) dan jumlah peserta didik pada kehadiran jurnal di semua dokumen yang dibuat; data hanya tersimpan di browser ini.";
+      el.textContent = "Belum ada data siswa. Klik Unduh Template untuk berkas CSV-nya, isi di Excel/Sheets, lalu unggah kembali di sini. Nama hasil impor akan mengisi baris Rekapitulasi (B15, dengan NIS bila ada) dan jumlah peserta didik pada kehadiran jurnal; data hanya tersimpan di browser ini.";
     }
   }
 
@@ -500,6 +529,8 @@
       if (teks) teks.value = "";
       simpanSiswaWeb();
     });
+    var btnT = $("btnTemplateSiswa");
+    if (btnT) btnT.addEventListener("click", unduhTemplateSiswa);
     var berkas = $("siswa_file");
     if (berkas) berkas.addEventListener("change", function () {
       var f = berkas.files && berkas.files[0];

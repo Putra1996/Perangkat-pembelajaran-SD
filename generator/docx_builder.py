@@ -29,7 +29,7 @@ except Exception:  # data_guru.py selalu tersedia di folder yang sama
     def resolve_gambar(nilai):
         return None
 
-from data_siswa import muat_siswa
+from data_siswa import muat_siswa, label_siswa
 
 # ---------- Konstanta warna ----------
 NAVY = RGBColor(0x1F, 0x4E, 0x79)
@@ -1181,7 +1181,7 @@ def build_b15_rekap(doc, g):
     if siswa:
         # Daftar siswa hasil impor: satu baris per siswa (kolom TP kosong
         # untuk diisi nilai), menggantikan baris contoh.
-        sampel = [[str(i + 1), s['nama']] + [""] * (len(tp_codes)) + ["", ""]
+        sampel = [[str(i + 1), label_siswa(s)] + [""] * (len(tp_codes)) + ["", ""]
                   for i, s in enumerate(siswa)]
     else:
         sampel = [
