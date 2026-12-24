@@ -454,6 +454,28 @@
       "</head><body>" + area.innerHTML + "</body></html>";
   }
 
+  /* Sesuaikan section yang isinya meluap dari kotaknya: ukur tiap section
+     pada layout layar jendela cetak (tinggi dipaksa = min-height halamannya),
+     lalu perkecil section meluap dengan zoom proporsional agar pas satu
+     halaman. Ini menutup selisih pengukuran pagination pustaka vs layout
+     nyata per halaman (terutama tabel) tanpa memotong teks: halaman yang
+     meluap hanya diperkecil beberapa persen. */
+  function sesuaikanSectionMelimpah(doc) {
+    try {
+      var view = doc.defaultView || window;
+      var secs = doc.querySelectorAll("section.docx");
+      Array.prototype.forEach.call(secs, function (s) {
+        var minH = parseFloat(view.getComputedStyle(s).minHeight) || 0;
+        if (!minH) return;
+        s.style.height = minH + "px";
+        var need = s.scrollHeight, avail = s.clientHeight;
+        if (need > avail + 2 && avail > 0) {
+          s.style.zoom = Math.max(0.5, avail / need).toFixed(3);
+        }
+      });
+    } catch (e) { /* abaikan: lanjut cetak apa adanya */ }
+  }
+
   async function buatPdf() {
     var status = $("status");
     var btnPdf = $("btnPdf");
@@ -531,6 +553,7 @@
             new Promise(function (r) { setTimeout(r, 4000); })
           ]);
         } catch (e) { /* lanjut saja */ }
+        sesuaikanSectionMelimpah(win.document);
         await new Promise(function (r) { setTimeout(r, 200); });
         try { win.focus(); } catch (e) { /* abaikan */ }
         win.onafterprint = function () { bersihPdf(); try { win.close(); } catch (e) { /* abaikan */ } };
@@ -544,6 +567,7 @@
         judulAsliPdf = document.title;
         document.title = "Perangkat Pembelajaran";
         area.classList.add("pdf-tampil");
+        sesuaikanSectionMelimpah(document);
         status.innerHTML = '<span class="ok">Jendela baru tidak tersedia — membuka dialog cetak dari halaman ini. Pilih “Simpan sebagai PDF”.</span>';
         setTimeout(function () { window.print(); }, 300);
       }
