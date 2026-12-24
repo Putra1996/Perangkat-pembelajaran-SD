@@ -7,8 +7,10 @@ PROSEM, pemetaan materi, modul ajar, bahan ajar & media, LKPD, asesmen
 diagnostik/formatif/sumatif, rubrik, remedial & pengayaan, jurnal guru, dan
 rekapitulasi ketercapaian TP).
 
-CP disadur dari Keputusan Kepala BSKAP Nomor 046/H/KR/2025. Guru wajib
-mencocokkan kembali dengan dokumen resmi satuan pendidikannya. Data yang
+CP disadur dari Keputusan Kepala BSKAP Nomor 046/H/KR/2025, kecuali
+Pendidikan Agama Islam dan Budi Pekerti yang mengikuti Keputusan Kepala
+BKPDM Nomor 020 Tahun 2026. Guru wajib mencocokkan kembali dengan dokumen
+resmi satuan pendidikannya. Data yang
 belum tersedia (nama sekolah/guru, dsb.) ditulis sebagai `[ISI DATA]`.
 JP yang dipakai adalah alokasi intrakurikuler (1 JP = 35 menit); alokasi
 Projek Penguatan Profil Pelajar Pancasila (P5) dikelola terpisah oleh sekolah.
@@ -51,12 +53,18 @@ bertahap sesuai kesiapan sekolah, dengan alokasi 2 JP/minggu.
 | Guru Kelas - Pendidikan Pancasila (Fase C) | VI | `output/GuruKelasVI_PendidikanPancasila_TA2026-2027.docx` | 128 |
 | Guru Kelas - IPAS (Fase C) | VI | `output/GuruKelasVI_IPAS_TA2026-2027.docx` | 160 |
 | Guru Kelas - Seni dan Budaya (Fase C) | VI | `output/GuruKelasVI_SeniBudaya_TA2026-2027.docx` | 96 |
+| PAI dan Budi Pekerti (Fase A, Kep. BKPDM 020/2026) | I | `output/GuruKelasI_PAI_TA2026-2027.docx` | 108 |
+| PAI dan Budi Pekerti (Fase A, Kep. BKPDM 020/2026) | II | `output/GuruKelasII_PAI_TA2026-2027.docx` | 108 |
+| PAI dan Budi Pekerti (Fase B, Kep. BKPDM 020/2026) | III | `output/GuruKelasIII_PAI_TA2026-2027.docx` | 108 |
+| PAI dan Budi Pekerti (Fase B, Kep. BKPDM 020/2026) | IV | `output/GuruKelasIV_PAI_TA2026-2027.docx` | 108 |
+| PAI dan Budi Pekerti (Fase C, Kep. BKPDM 020/2026) | V | `output/GuruKelasV_PAI_TA2026-2027.docx` | 108 |
+| PAI dan Budi Pekerti (Fase C, Kep. BKPDM 020/2026) | VI | `output/GuruKelasVI_PAI_TA2026-2027.docx` | 96 |
 
-Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kelas VI mengikuti 32 minggu efektif (16 ganjil + 16 genap).
+Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kelas VI mengikuti 32 minggu efektif (16 ganjil + 16 genap). JP PAI adalah intrakurikuler (3 JP/minggu); kokurikuler PAI (1 JP/minggu) dikelola terpisah oleh sekolah.
 
-## Roadmap lanjutan
+## Roadmap
 
-1. PAI dan Budi Pekerti Kelas I-VI.
+Perangkat Guru Kelas I–VI dan PJOK telah lengkap dibuild. Muatan lokal, Bahasa Inggris (bila diselenggarakan), kokurikuler/P5, serta penyesuaian sarana sekolah dapat dikembangkan selanjutnya sesuai kebutuhan satuan pendidikan.
 
 ## Membangun ulang
 

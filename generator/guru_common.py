@@ -489,6 +489,65 @@ CP_SENI_C = {
 }
 
 
+# CP Pendidikan Agama Islam dan Budi Pekerti (PAI) SD diperbarui oleh
+# Keputusan Kepala BKPDM Nomor 020 Tahun 2026 (perubahan terbatas atas
+# Kep. BSKAP 046/H/KR/2025; CP mapel lain tidak berubah).
+CP_PAI_A = {
+    "Al-Qur'an Hadis":
+        "Membaca dan membedakan huruf hijaiah berharakat, huruf hijaiah bersambung; "
+        "menghafal Surah al-Fātiḥah, beberapa surah pendek Al-Qur'an, dan hadis tentang kebersihan.",
+    "Akidah":
+        "Menjelaskan dan meyakini rukun iman, iman kepada Allah Swt., beberapa "
+        "asmaulhusna, dan iman kepada malaikat.",
+    "Akhlak":
+        "Menerapkan akhlak terhadap Allah Swt. dengan menyucikan dan memuji-Nya, "
+        "dan akhlak terhadap diri sendiri.",
+    "Fikih":
+        "Menerapkan rukun Islam, syahadatain, tata cara bersuci, salat fardu, "
+        "zikir dan berdoa setelah salat.",
+    "Sejarah Peradaban Islam":
+        "Menceritakan kisah keteladanan beberapa nabi dan rasul.",
+}
+
+CP_PAI_B = {
+    "Al-Qur'an Hadis":
+        "Membaca, menulis, dan membedakan huruf hijaiah bersambung; menghafal dan "
+        "menjelaskan beberapa surah pendek, hadis tentang kewajiban salat dan "
+        "menjaga hubungan baik dengan sesama.",
+    "Akidah":
+        "Menjelaskan dan meyakini sifat-sifat Allah Swt., iman kepada kitab-kitab "
+        "Allah Swt., beberapa asmaulhusna, dan iman kepada rasul-rasul Allah Swt.",
+    "Akhlak":
+        "Menerapkan akhlak terhadap Allah Swt. dengan berbaik sangka kepada-Nya, "
+        "akhlak terhadap orang tua, keluarga, dan guru.",
+    "Fikih":
+        "Menerapkan azan dan ikamah, salat jumat dan salat sunah; menjelaskan "
+        "balig dan tanggung jawab yang menyertainya (taklif).",
+    "Sejarah Peradaban Islam":
+        "Menceritakan dan menjelaskan kisah Nabi Muhammad saw. sebelum dan sesudah "
+        "menjadi rasul periode Makkah.",
+}
+
+CP_PAI_C = {
+    "Al-Qur'an Hadis":
+        "Membaca, menulis, dan membedakan huruf hijaiah bersambung; menjelaskan "
+        "beberapa surah pendek dan hadis tentang berbuat baik kepada orang tua, "
+        "guru, dan teman.",
+    "Akidah":
+        "Menjelaskan dan meyakini beberapa asmaulhusna, iman kepada hari akhir, "
+        "iman kepada qadā' dan qadar.",
+    "Akhlak":
+        "Menerapkan akhlak terhadap Allah Swt. dengan berdoa dan bertawakal "
+        "kepada-Nya, akhlak terhadap teman, tetangga, non-muslim, hewan, dan tumbuhan.",
+    "Fikih":
+        "Menerapkan puasa wajib dan sunah, makanan dan minuman yang halal dan "
+        "haram, zakat, infak, sedekah, dan wakaf.",
+    "Sejarah Peradaban Islam":
+        "Menceritakan dan menjelaskan kisah Nabi Muhammad saw. periode Madinah "
+        "dan khulafaurasyidin.",
+}
+
+
 def kn(sem, elemen, indikator, soal, kunci, pedoman, bentuk="Uraian/Kinerja"):
     return {"sem": sem, "elemen": elemen, "indikator": indikator,
             "bentuk": bentuk, "soal": soal, "kunci": kunci, "pedoman": pedoman}
