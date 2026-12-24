@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Audit penomoran (PUEBI) untuk semua .docx pada folder target.
 Memeriksa:
-  1. Blok Langkah Pembelajaran: sub-bagian a/b/c berurutan, penomoran di
-     setiap sub-bagian mulai dari 1 dan berurutan tanpa lompatan.
+  1. Blok Langkah Pembelajaran (bentuk paragraf a/b/c ATAU bentuk tabel
+     dengan kepala kolom "Tahap & Alokasi Waktu"): sub-bagian a/b/c
+     berurutan, penomoran di setiap sub-bagian mulai dari 1 dan berurutan
+     tanpa lompatan; jumlah tabel langkah harus sama dengan jumlah blok
+     langkah berbentuk tabel.
   2. Semua daftar bernomor manual di badan dokumen: setiap kelompok
      (dibatasi heading / judul huruf a./b./c.) mulai dari 1 dan berurutan.
   3. Tidak ada paragraf bergaya 'List Number' (penomoran Word otomatis yang
@@ -40,6 +43,13 @@ def periksa(path, stats, viol):
     if nama.startswith("PROTA-PROSEM_"):
         if pref not in (["A", "B1", "B2"], ["A", "B1", "B2", "?"]):
             viol.append((nama, "H1-PP", f"urutan heading dokumen terpisah {pref}"))
+    elif nama.startswith("JURNAL-MENGAJAR_"):
+        if pref != ["A", "?"] or len(h1) < 2 or not h1[1].startswith("JURNAL MENGAJAR HARIAN"):
+            viol.append((nama, "H1-JURNAL", f"heading jurnal {pref}"))
+    elif nama.startswith("BAHAN-AJAR-LKPD_"):
+        if (pref != ["A", "A", "B"] or len(h1) < 3
+                or not h1[1].startswith("A. BAHAN AJAR") or not h1[2].startswith("B. LKPD")):
+            viol.append((nama, "H1-BAHAN", f"urutan heading bahan/lkpd {pref}"))
     elif pref != harap:
         viol.append((nama, "H1", f"urutan {pref} != {harap}"))
     # ---- body loop: langkah blocks + general groups
@@ -47,18 +57,24 @@ def periksa(path, stats, viol):
     grup = "(awal)"
     blok = None
     urutan_huruf = []
+    blok_tabel_doc = 0
 
     def tutup_blok():
-        nonlocal blok
+        nonlocal blok, blok_tabel_doc
         if blok is not None:
             stats["blok_langkah"] += 1
-            if urutan_huruf != ["a", "b", "c"][:len(urutan_huruf)] or not urutan_huruf:
-                viol.append((nama, "LANGKAH-HURUF", f"urutan sub-bagian {urutan_huruf}"))
-            for huruf, nums in blok.items():
-                stats[f"item_langkah_{huruf}"] += len(nums)
-                if nums and nums != list(range(1, len(nums) + 1)):
-                    viol.append((nama, "LANGKAH-NOMOR",
-                                 f"sub-bagian {huruf}: {nums[:12]}{'...' if len(nums) > 12 else ''}"))
+            if urutan_huruf:
+                if urutan_huruf != ["a", "b", "c"][:len(urutan_huruf)]:
+                    viol.append((nama, "LANGKAH-HURUF", f"urutan sub-bagian {urutan_huruf}"))
+                for huruf, nums in blok.items():
+                    stats[f"item_langkah_{huruf}"] += len(nums)
+                    if nums and nums != list(range(1, len(nums) + 1)):
+                        viol.append((nama, "LANGKAH-NOMOR",
+                                     f"sub-bagian {huruf}: {nums[:12]}{'...' if len(nums) > 12 else ''}"))
+            else:
+                # Bentuk tabel: divalidasi pada pemeriksaan tabel di bawah.
+                blok_tabel_doc += 1
+                stats["blok_langkah_tabel"] += 1
             blok = None
 
     for p in pars:
@@ -103,6 +119,41 @@ def periksa(path, stats, viol):
         if GAND.match(txt):
             viol.append((nama, "NOMOR-GANDA", s[:80]))
     tutup_blok()
+    # ---- tabel Langkah Pembelajaran berbentuk tabel: kolom pertama harus
+    # a/b/c berurutan dan item kolom Kegiatan bernomor 1..n di tiap baris;
+    # jumlah tabel langkah harus sama dengan blok langkah berbentuk tabel.
+    jml_tabel_langkah = 0
+    for ti, t in enumerate(doc.tables):
+        if not t.rows:
+            continue
+        if "Tahap & Alokasi" not in sel_teks(t.rows[0].cells[0]):
+            continue
+        jml_tabel_langkah += 1
+        huruf_seq = []
+        for r in t.rows[1:]:
+            m = re.search(r"^([abc])[.)]\s+(Pendahuluan|Kegiatan Inti|Penutup)\b",
+                          sel_teks(r.cells[0]).strip(), re.M)
+            huruf_seq.append(m.group(1) if m else "?")
+            nums = []
+            for p in r.cells[1].paragraphs:
+                teks_p = p.text.strip()
+                if not teks_p:
+                    continue
+                mn = NUM.match(teks_p)
+                if mn:
+                    nums.append(int(mn.group(1)))
+                else:
+                    viol.append((nama, "LANGKAH-TABEL-ISI",
+                                 f"tabel #{ti}: paragraf tak bernomor {teks_p[:60]!r}"))
+            stats["item_langkah_tabel"] += len(nums)
+            if nums != list(range(1, len(nums) + 1)):
+                viol.append((nama, "LANGKAH-TABEL-NOMOR",
+                             f"tabel #{ti} sub-bagian {huruf_seq[-1]}: {nums[:12]}"))
+        if huruf_seq != ["a", "b", "c"]:
+            viol.append((nama, "LANGKAH-TABEL-HURUF", f"tabel #{ti}: {huruf_seq}"))
+    if jml_tabel_langkah != blok_tabel_doc:
+        viol.append((nama, "LANGKAH-TABEL-JUMLAH",
+                     f"tabel langkah {jml_tabel_langkah} != blok tabel {blok_tabel_doc}"))
     # ---- table No columns + double numbers in cells
     for ti, t in enumerate(doc.tables):
         if not t.rows:
@@ -133,7 +184,8 @@ def main():
     print("=" * 72)
     print("DOKUMEN DIPERIKSA:", stats["dokumen"])
     print("Blok Langkah Pembelajaran diperiksa:", stats["blok_langkah"],
-          "| item a/b/c:", stats["item_langkah_a"], "/", stats["item_langkah_b"], "/", stats["item_langkah_c"])
+          "| item a/b/c:", stats["item_langkah_a"], "/", stats["item_langkah_b"], "/", stats["item_langkah_c"],
+          "| blok tabel:", stats["blok_langkah_tabel"], "| item tabel:", stats["item_langkah_tabel"])
     print("Item bernomor manual terdeteksi:", stats["item_nomor_manual"])
     print("Paragraf List Number (otomatis menyambung):", stats["listnumber"])
     print("Tabel berkolom 'No' diperiksa:", stats["tabel_no"])

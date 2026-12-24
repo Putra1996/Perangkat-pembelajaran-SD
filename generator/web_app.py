@@ -34,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from data_guru import KOLOM
-from docx_builder import generate_grade, generate_prota_prosem
+from docx_builder import generate_grade, generate_prota_prosem, generate_jurnal, generate_bahan_lkpd
 
 import build_all as _build_all
 import build_guru as _build_guru
@@ -147,8 +147,29 @@ def bangun_katalog():
                                      "label": "PROTA-PROSEM " + it["label"],
                                      "kelas": it.get("kelas", "")})
 
+    # Dokumen terpisah Jurnal Mengajar Harian & Bahan Ajar/LKPD setiap perangkat
+    generators_jurnal = {}
+    grup_jurnal = tambah_grup("jurnal", "Jurnal Mengajar Harian (dokumen terpisah) — Semua Mapel/Kelas")
+    generators_bahan = {}
+    grup_bahan = tambah_grup("bahanlkpd", "Bahan Ajar & LKPD (dokumen terpisah) — Semua Mapel/Kelas")
+    for gid0, grup0 in list(kelompok.items()):
+        if gid0 in ("protaposem", "jurnal", "bahanlkpd"):
+            continue
+        for it in grup0["items"]:
+            nama_j = "JURNAL-MENGAJAR_" + it["file"]
+            generators_jurnal[nama_j] = generators[it["file"]]
+            grup_jurnal["items"].append({"file": nama_j,
+                                         "label": "Jurnal Mengajar " + it["label"],
+                                         "kelas": it.get("kelas", "")})
+            nama_b = "BAHAN-AJAR-LKPD_" + it["file"]
+            generators_bahan[nama_b] = generators[it["file"]]
+            grup_bahan["items"].append({"file": nama_b,
+                                        "label": "Bahan Ajar & LKPD " + it["label"],
+                                        "kelas": it.get("kelas", "")})
+
     urutan = ["pjok", "guru-BahasaIndonesia", "guru-Matematika", "guru-PendidikanPancasila",
-              "guru-IPAS", "guru-SeniBudaya", "pai", "inggris", "jawa", "kokurikuler", "kka", "protaposem"]
+              "guru-IPAS", "guru-SeniBudaya", "pai", "inggris", "jawa", "kokurikuler", "kka", "protaposem",
+              "jurnal", "bahanlkpd"]
     groups = []
     for gid in urutan:
         if gid in kelompok:
@@ -157,10 +178,11 @@ def bangun_katalog():
     for gid, grup in kelompok.items():  # kelompok tak terduga (just in case)
         if grup not in groups:
             groups.append(grup)
-    return groups, generators, generators_pp
+    return groups, generators, generators_pp, generators_jurnal, generators_bahan
 
 
-GROUPS, GENERATORS, GENERATORS_PP = bangun_katalog()
+GROUPS, GENERATORS, GENERATORS_PP, GENERATORS_JURNAL, GENERATORS_BAHAN = bangun_katalog()
+SEMUA_GENERATOR = {**GENERATORS, **GENERATORS_PP, **GENERATORS_JURNAL, **GENERATORS_BAHAN}
 
 # ------------------------------------------------------------------- HTML ---
 HTML = r"""<!DOCTYPE html>
@@ -236,6 +258,8 @@ HTML = r"""<!DOCTYPE html>
       <button type="button" data-pilih="pai">Semua PAI</button>
       <button type="button" data-pilih="gurukelas">Semua Guru Kelas 1–6</button>
       <button type="button" data-pilih="protaposem">Semua PROTA-PROSEM</button>
+      <button type="button" data-pilih="jurnal">Semua Jurnal Mengajar</button>
+      <button type="button" data-pilih="bahanlkpd">Semua Bahan Ajar &amp; LKPD</button>
       <button type="button" data-pilih="semua">Centang Semua (<span id="total"></span>)</button>
       <button type="button" data-pilih="bersih">Bersihkan</button>
     </div>
@@ -375,9 +399,9 @@ class Handler(BaseHTTPRequestHandler):
                                 json.dumps(GROUPS, ensure_ascii=False))
             self._kirim(200, html.encode("utf-8"), "text/html; charset=utf-8")
         elif self.path == "/api/devices":
-            self._json(200, {"groups": GROUPS, "total": len(GENERATORS) + len(GENERATORS_PP)})
+            self._json(200, {"groups": GROUPS, "total": len(SEMUA_GENERATOR)})
         elif self.path == "/api/status":
-            self._json(200, {"ok": True, "total": len(GENERATORS) + len(GENERATORS_PP), "pdf": bool(_cari_soffice())})
+            self._json(200, {"ok": True, "total": len(SEMUA_GENERATOR), "pdf": bool(_cari_soffice())})
         else:
             self._json(404, {"error": "tidak ditemukan"})
 
@@ -396,7 +420,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         data = payload.get("data") or {}
         images = payload.get("images") or {}
-        selected = [s for s in (payload.get("selected") or []) if s in GENERATORS or s in GENERATORS_PP]
+        selected = [s for s in (payload.get("selected") or []) if s in SEMUA_GENERATOR]
         nama_sekolah = str(data.get("nama_sekolah", "")).strip()
         nama_guru = str(data.get("nama_guru", "")).strip()
         if not nama_sekolah or not nama_guru:
@@ -451,6 +475,12 @@ class Handler(BaseHTTPRequestHandler):
                         if nama in GENERATORS_PP:
                             grade, cp = GENERATORS_PP[nama]
                             generate_prota_prosem(grade, cp, os.path.join(td, nama))
+                        elif nama in GENERATORS_JURNAL:
+                            grade, cp = GENERATORS_JURNAL[nama]
+                            generate_jurnal(grade, cp, os.path.join(td, nama))
+                        elif nama in GENERATORS_BAHAN:
+                            grade, cp = GENERATORS_BAHAN[nama]
+                            generate_bahan_lkpd(grade, cp, os.path.join(td, nama))
                         else:
                             grade, cp = GENERATORS[nama]
                             generate_grade(grade, cp, os.path.join(td, nama))
@@ -489,7 +519,7 @@ def main():
     ap.add_argument("--port", type=int, default=8765)
     args = ap.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"Web perangkat berjalan di http://{args.host}:{args.port}  (total {len(GENERATORS) + len(GENERATORS_PP)} perangkat)", flush=True)
+    print(f"Web perangkat berjalan di http://{args.host}:{args.port}  (total {len(SEMUA_GENERATOR)} perangkat)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
