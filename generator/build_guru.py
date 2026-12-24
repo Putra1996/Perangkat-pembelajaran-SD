@@ -23,6 +23,11 @@ from guru_kelas4_ppkn import GRADE4_PPKN, CP_PPKN4
 from guru_kelas4_ipas import GRADE4_IPAS, CP_IPAS4
 from guru_kelas4_seni import GRADE4_SENI, CP_SENI4
 from guru_kelas6_kka import GRADE6_KKA, CP_KKA6
+from guru_kelas5_bi import GRADE5_BI, CP_BI5
+from guru_kelas5_mat import GRADE5_MAT, CP_MAT5
+from guru_kelas5_ppkn import GRADE5_PPKN, CP_PPKN5
+from guru_kelas5_ipas import GRADE5_IPAS, CP_IPAS5
+from guru_kelas5_seni import GRADE5_SENI, CP_SENI5
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "output")
 os.makedirs(OUT, exist_ok=True)
@@ -47,6 +52,11 @@ JOBS = [
     (GRADE4_IPAS, CP_IPAS4, "GuruKelasIV_IPAS_TA2026-2027.docx"),
     (GRADE4_SENI, CP_SENI4, "GuruKelasIV_SeniBudaya_TA2026-2027.docx"),
     (GRADE6_KKA, CP_KKA6, "KelasVI_KodingKA_TA2026-2027.docx"),
+    (GRADE5_BI, CP_BI5, "GuruKelasV_BahasaIndonesia_TA2026-2027.docx"),
+    (GRADE5_MAT, CP_MAT5, "GuruKelasV_Matematika_TA2026-2027.docx"),
+    (GRADE5_PPKN, CP_PPKN5, "GuruKelasV_PendidikanPancasila_TA2026-2027.docx"),
+    (GRADE5_IPAS, CP_IPAS5, "GuruKelasV_IPAS_TA2026-2027.docx"),
+    (GRADE5_SENI, CP_SENI5, "GuruKelasV_SeniBudaya_TA2026-2027.docx"),
 ]
 
 if __name__ == "__main__":

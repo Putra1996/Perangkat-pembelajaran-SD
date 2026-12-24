@@ -40,12 +40,17 @@ bertahap sesuai kesiapan sekolah, dengan alokasi 2 JP/minggu.
 | Guru Kelas - IPAS (Fase B) | IV | `output/GuruKelasIV_IPAS_TA2026-2027.docx` | 180 |
 | Guru Kelas - Seni dan Budaya (Fase B) | IV | `output/GuruKelasIV_SeniBudaya_TA2026-2027.docx` | 108 |
 | Koding dan Kecerdasan Artifisial (KKA, Fase C, mapel pilihan) | VI | `output/KelasVI_KodingKA_TA2026-2027.docx` | 64 |
+| Guru Kelas - Bahasa Indonesia (Fase C) | V | `output/GuruKelasV_BahasaIndonesia_TA2026-2027.docx` | 216 |
+| Guru Kelas - Matematika (Fase C) | V | `output/GuruKelasV_Matematika_TA2026-2027.docx` | 180 |
+| Guru Kelas - Pendidikan Pancasila (Fase C) | V | `output/GuruKelasV_PendidikanPancasila_TA2026-2027.docx` | 144 |
+| Guru Kelas - IPAS (Fase C) | V | `output/GuruKelasV_IPAS_TA2026-2027.docx` | 180 |
+| Guru Kelas - Seni dan Budaya (Fase C) | V | `output/GuruKelasV_SeniBudaya_TA2026-2027.docx` | 108 |
 
 Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap).
 
 ## Roadmap lanjutan
 
-1. Guru Kelas Kelas V-VI (Fase C, termasuk IPAS; Kelas VI mengikuti 32 minggu efektif).
+1. Guru Kelas Kelas VI (Fase C, mengikuti 32 minggu efektif).
 2. Seni dan Budaya Kelas I (jenis seni dipilih satuan pendidikan: musik/rupa/tari/teater).
 3. PAI dan Budi Pekerti Kelas I-VI.
 
@@ -54,7 +59,7 @@ Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap).
 ```bash
 cd generator
 python3 build_all.py    # PJOK Kelas I-VI
-python3 build_guru.py   # Guru Kelas I-IV dan KKA Kelas V-VI
+python3 build_guru.py   # Guru Kelas I-V dan KKA Kelas V-VI
 ```
 
 Hasil .docx ditulis ke folder `output/`.

@@ -343,6 +343,152 @@ CP_KKA_C = {
 }
 
 
+CP_BI_C = {
+    "Menyimak":
+        "Menganalisis informasi dari teks nonsastra berbentuk teks aural (teks yang "
+        "dibacakan dan/atau didengarkan); dan menganalisis isi teks sastra berbentuk "
+        "teks aural.",
+    "Membaca dan Memirsa":
+        "Membaca kata-kata dengan berbagai pola kombinasi huruf dengan fasih dari "
+        "bacaan dan/atau tayangan yang dipirsa; dan menganalisis informasi serta "
+        "nilai-nilai dalam teks sastra dan nonsastra berwujud teks visual dan/atau "
+        "audiovisual.",
+    "Berbicara dan Mempresentasikan":
+        "Mempresentasikan gagasan dari berbagai tipe teks dengan efektif dan santun; "
+        "dan menyampaikan perasaan berdasarkan fakta, imajinasi (dari diri sendiri dan "
+        "orang lain) secara indah dan menarik dalam bentuk teks sastra dengan "
+        "penggunaan kosakata secara kreatif.",
+    "Menulis":
+        "Menulis berbagai tipe teks sederhana berdasarkan gagasan, hasil pengamatan, "
+        "pengalaman, dan/atau imajinasi dengan rangkaian kalimat kompleks secara "
+        "kreatif, menarik, dan/atau indah; dan menggunakan kaidah kebahasaan dan "
+        "kosakata baru yang memiliki makna denotatif dan konotatif.",
+}
+
+CP_MAT_C = {
+    "Bilangan":
+        "Menunjukkan pemahaman dan intuisi bilangan (number sense) pada bilangan cacah "
+        "sampai 1.000.000; membaca, menulis, menentukan nilai tempat, membandingkan, "
+        "mengurutkan, melakukan komposisi dan dekomposisi bilangan; menyelesaikan "
+        "masalah yang berkaitan dengan uang; melakukan penjumlahan, pengurangan, "
+        "perkalian, dan pembagian bilangan cacah; serta menyelesaikan masalah yang "
+        "berkaitan dengan KPK dan FPB. Murid dapat membandingkan dan mengurutkan "
+        "berbagai pecahan termasuk pecahan campuran, melakukan operasi penjumlahan dan "
+        "pengurangan pecahan, serta melakukan operasi perkalian dan pembagian pecahan "
+        "dengan bilangan asli; mengubah pecahan menjadi berbagai bentuk pecahan lain, "
+        "serta membandingkan dan mengurutkan bilangan desimal (satu angka di belakang "
+        "koma).",
+    "Aljabar":
+        "Menemukan nilai yang belum diketahui dalam kalimat matematika yang melibatkan "
+        "penjumlahan, pengurangan, perkalian, dan pembagian pada bilangan cacah dengan "
+        "menggunakan sifat-sifat bilangan dan operasinya.",
+    "Pengukuran":
+        "Menentukan keliling dan luas berbagai bentuk bangun datar (segitiga, segiempat, "
+        "dan segi banyak) serta gabungannya; menghitung durasi waktu dan mengukur besar "
+        "sudut pada bangun datar atau yang dibentuk dari dua garis berpotongan; "
+        "menentukan volume bangun ruang dan luas permukaan bangun ruang.",
+    "Geometri":
+        "Mengklasifikasi berbagai bangun datar sesuai dengan ciri-cirinya dan "
+        "membandingkan berbagai bentuk bangun ruang; menghubungkan bangun ruang "
+        "sederhana (kubus dan balok) dengan jaring-jaringnya; mengonstruksi dan mengurai "
+        "bangun ruang dan gabungannya serta mengenali visualisasi spasial; menentukan "
+        "lokasi pada peta yang menggunakan sistem berpetak.",
+    "Analisis Data dan Peluang":
+        "Mengurutkan, membandingkan, menyajikan, dan menganalisis data banyak benda dan "
+        "data hasil pengukuran dalam bentuk gambar, piktogram, diagram batang, dan "
+        "tabel frekuensi untuk mendapatkan informasi; menentukan kejadian dengan "
+        "kemungkinan yang lebih besar atau lebih kecil dalam suatu percobaan acak.",
+}
+
+CP_PPKN_C = {
+    "Pancasila":
+        "Memahami kronologi sejarah kelahiran Pancasila; meneladani sikap para perumus "
+        "Pancasila dan menerapkan di lingkungan masyarakat; menghubungkan sila-sila "
+        "dalam Pancasila sebagai suatu kesatuan yang utuh; menguraikan makna "
+        "nilai-nilai Pancasila sebagai dasar negara, dan pandangan hidup bangsa.",
+    "UUD Negara Republik Indonesia Tahun 1945":
+        "Mengimplementasikan bentuk-bentuk norma, hak, dan kewajiban dalam "
+        "kedudukannya sebagai warga negara; mengenal Pembukaan Undang-Undang Dasar "
+        "Negara Republik Indonesia tahun 1945; mempraktikkan musyawarah untuk membuat "
+        "kesepakatan dan aturan bersama, serta menerapkannya dalam lingkungan keluarga "
+        "dan sekolah.",
+    "Bhinneka Tunggal Ika":
+        "Menyajikan hasil identifikasi sikap menghormati, menjaga, dan melestarikan "
+        "keberagaman budaya sesuai semboyan Bhinneka Tunggal Ika di lingkungan sekitar; "
+        "menghargai keberagaman suku bangsa, agama dan kepercayaan, ras, dan "
+        "antargolongan (tindak lanjut Fase B).",
+    "Negara Kesatuan Republik Indonesia":
+        "Mengenal wilayahnya dalam konteks kabupaten/kota, dan provinsi sebagai bagian "
+        "dari wilayah Negara Kesatuan Republik Indonesia; menunjukkan perilaku gotong "
+        "royong untuk menjaga persatuan di lingkungan sekolah dan sekitar sebagai "
+        "wujud bela negara.",
+}
+
+CP_IPAS_C = {
+    "Pemahaman IPAS":
+        "Merefleksikan sistem organ tubuh manusia yang dikaitkan dengan cara menjaga "
+        "kesehatan tubuhnya; menganalisis hubungan antar komponen biotik dan abiotik, "
+        "serta pengaruhnya terhadap ekosistem; menjelaskan fenomena gelombang bunyi "
+        "dan cahaya dalam kehidupan sehari-hari; menghasilkan upaya penghematan "
+        "energi, serta pemanfaatan sumber energi alternatif dari sumber daya yang ada "
+        "di sekitarnya sebagai upaya mitigasi perubahan iklim; menjelaskan sistem tata "
+        "surya, serta kaitannya dengan rotasi dan revolusi bumi; menjelaskan letak dan "
+        "kondisi geografis negara Indonesia dengan menggunakan peta konvensional/"
+        "digital. Fokus Kelas V: sistem organ tubuh (pernapasan, pencernaan, peredaran "
+        "darah pengenalan), cahaya dan bunyi, ekosistem dan jejak air, peta Indonesia, "
+        "sejarah tempat tinggal.",
+    "Keterampilan Proses":
+        "Mampu menerapkan keterampilan proses secara lebih mandiri: mengamati fenomena "
+        "dan mencatat persamaan-perbedaannya; mempertanyakan dan memprediksi dengan "
+        "panduan pendidik; merencanakan dan melakukan penyelidikan, termasuk observasi "
+        "dengan alat bantu pengukuran sederhana; memproses serta menganalisis data "
+        "dalam tabel dan grafik serta membandingkan dengan prediksi berdasarkan bukti; "
+        "mengevaluasi dan merefleksi penyelidikan serta memberikan saran perbaikan; "
+        "mengomunikasikan hasil penyelidikan secara utuh yang ditunjang argumen dalam "
+        "berbagai media.",
+}
+
+CP_SENI_C = {
+    "Seni Musik":
+        "Mengalami (Experiencing): Mengenali dan menerapkan unsur-unsur musik (nada, "
+        "irama dan unsur alternatif untuk menghasilkan bunyi instrumen/alat musik). "
+        "Merefleksikan (Reflecting): Melakukan umpan balik mengenai praktik bermusik "
+        "diri sendiri atau orang lain menggunakan istilah musik yang tepat. "
+        "Berpikir dan Bekerja Artistik (Thinking and Working Artistically): Mengeksplorasi "
+        "material yang tersedia di lingkungan untuk menghasilkan bunyi instrumen/alat "
+        "musik sederhana, serta menerapkan cara memainkan dan merawat alat musik dengan "
+        "teknik yang tepat sesuai bahan. "
+        "Menciptakan (Creating): Membuat dan mengembangkan pola irama menggunakan "
+        "anggota tubuh dan/atau alat musik ritmis dan melodis yang tersedia di lingkungan "
+        "sekitar.",
+    "Seni Rupa":
+        "Mengalami (Experiencing): Menjelaskan unsur rupa dan prinsip desain dalam "
+        "benda-benda di sekitar/karya seni rupa. "
+        "Merefleksikan (Reflecting): Merefleksikan dan mengapresiasi karya diri sendiri "
+        "dan teman sekelas menggunakan kosakata seni yang sesuai. "
+        "Menciptakan (Making/Creating): Membuat karya seni rupa berdasarkan pengalaman "
+        "dan/atau hasil pengamatan terhadap lingkungan sekitar melalui pengembangan "
+        "imajinasi.",
+    "Seni Tari":
+        "Mengalami (Experiencing): Mengamati berbagai bentuk tari tradisi yang dapat "
+        "digunakan untuk mengekspresikan diri melalui unsur pendukung tari. "
+        "Merefleksikan (Reflecting): Mengidentifikasi unsur pendukung tari dalam tari "
+        "tradisi serta menghargai hasil pencapaian diri dengan mempertimbangkan pendapat "
+        "orang lain. "
+        "Menciptakan (Creating): Merangkai gerak tari yang berpijak pada tradisi/kreasi "
+        "dengan gerak di tempat dan gerak berpindah menerapkan desain kelompok.",
+    "Seni Teater":
+        "Mengalami (Experiencing): Melakukan permainan peran berkelompok seperti "
+        "improvisasi untuk melatih aksi dan reaksi sesuai peran. "
+        "Merefleksikan (Reflecting): Menceritakan pendapatnya tentang sebuah cerita "
+        "sederhana (penokohan, perwatakan). "
+        "Menciptakan (Creating): Mengenal dan memainkan ragam peran dari cerita "
+        "sederhana berdasarkan hasil pengamatan. "
+        "Berdampak (Impacting): Memerankan lakon secara individu maupun berkelompok "
+        "sesuai arahan pendidik.",
+}
+
+
 def kn(sem, elemen, indikator, soal, kunci, pedoman, bentuk="Uraian/Kinerja"):
     return {"sem": sem, "elemen": elemen, "indikator": indikator,
             "bentuk": bentuk, "soal": soal, "kunci": kunci, "pedoman": pedoman}
