@@ -200,7 +200,7 @@ u8 = UU("1.8", "Sapa Aruh lan Bertamu: Ngomong Santun Marang Wong Tuwa lan Tamu"
      "Guru menekankan pembiasaan singkat yang diulang setiap pertemuan, bukan hafalan ungkapan panjang."],
     ["Praktikna sapa aruhmu.",
      "Bedakna ngoko lan krama andhap.",
-     "Tampila adegan bertamu.",
+     "Tampilna adegan bertamu.",
      "Isilah: Aku nyapa wong tuwa nganggo _______."],
     [("Sapa aruh", "Kula nuwun-monggo pinarak dipraktikkan"),
      ("Bertamu santun", "Gestur lan ungkapan tamu-tuan rumah"),

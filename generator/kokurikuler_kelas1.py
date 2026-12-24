@@ -176,7 +176,7 @@ u7 = UU("1.7", "Karyaku kanggo Kelas: Poster Kebiasaan Anak Indonesia Hebat", D_
      "Siswa memajang poster di kelas dan menjelaskan gambarnya bergiliran.",
      "Merefleksi: poster endi sing paling koksenengi lan kebiasaan apa sing arep koklakoni."],
     ["Pilihen kebiasaanmu.",
-     "Gambaren posteru.",
+     "Gambaren postermu.",
      "Jelasna karyamu.",
      "Isilah: Posterku bab ______."],
     [("Memilih kebiasaan", "Siji 7KAIH saka jurnal dipilih"),

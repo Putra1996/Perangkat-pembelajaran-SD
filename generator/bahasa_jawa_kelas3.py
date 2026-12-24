@@ -169,7 +169,7 @@ u7 = UU("3.7", "Nulis Narasi lan Deskripsi bab Pengalaman lan Lingkungan", E_TUL
      "Siswa membacakan narasi/deskripsine kanggo kelompok lan nampa tanggapan.",
      "Refleksi: tulisan endi sing paling runtut kokrasakake.",
      "Guru menilai urutan lan keterbacaan, bukan panjang karangan."],
-    ["Karanga narasimu.",
+    ["Karangna narasimu.",
      "Tulisen deskripsimu.",
      "Dandani tulisan kancamu.",
      "Isilah: Pengalamanku _______."],
