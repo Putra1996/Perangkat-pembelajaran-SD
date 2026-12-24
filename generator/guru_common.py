@@ -174,6 +174,175 @@ CP_SENI_A = {
 }
 
 
+CP_BI_B = {
+    "Menyimak":
+        "Memahami ide pokok suatu informasi dari teks nonsastra berbentuk teks aural "
+        "(teks yang dibacakan dan/atau didengarkan); dan memahami isi teks sastra "
+        "berbentuk teks aural.",
+    "Membaca dan Memirsa":
+        "Membaca kata-kata baru dengan fasih dari bacaan dan/atau tayangan yang dipirsa; "
+        "dan memahami ide pokok, ide pendukung, pesan, dan informasi dalam teks sastra "
+        "dan nonsastra berbentuk cetak dan/atau elektronik.",
+    "Berbicara dan Mempresentasikan":
+        "Menyajikan pendapat dengan pilihan kata dan sikap tubuh/gestur yang sesuai, "
+        "menggunakan volume dan intonasi yang tepat sesuai konteks; menanggapi diskusi "
+        "sesuai tata cara; dan menceritakan kembali isi dan/atau informasi dari berbagai "
+        "tipe teks yang dibaca, dipirsa, atau didengar.",
+    "Menulis":
+        "Menulis berbagai tipe teks sederhana dengan rangkaian kalimat yang beragam; "
+        "dan menggunakan kaidah kebahasaan dan kosakata baru yang memiliki makna "
+        "denotatif untuk menulis teks sesuai dengan konteks.",
+}
+
+CP_MAT_B = {
+    "Bilangan":
+        "Memiliki pemahaman dan intuisi bilangan (number sense) pada bilangan cacah "
+        "sampai 10.000; membaca, menulis, membandingkan, dan mengurutkan bilangan; "
+        "menentukan dan menggunakan nilai tempat; melakukan komposisi dan dekomposisi "
+        "bilangan cacah sampai 10.000. Murid dapat melakukan dan menyelesaikan masalah "
+        "operasi bilangan penjumlahan dan pengurangan bilangan cacah sampai 1.000; "
+        "melakukan dan menyelesaikan masalah operasi perkalian dan pembagian bilangan "
+        "cacah sampai 100 dengan bantuan benda konkret, gambar dan simbol; mengenal "
+        "kelipatan dan faktor. Murid dapat melakukan perbandingan dan pengurutan pecahan "
+        "dengan pembilang satu dan antar pecahan dengan penyebut yang sama; mengenal dan "
+        "dapat menerapkan pecahan senilai, memiliki intuisi pecahan dan desimal, serta "
+        "dapat menentukan pecahan sebagai desimal dan persen.",
+    "Aljabar":
+        "Menemukan nilai yang tidak diketahui dalam kalimat matematika penjumlahan dan "
+        "pengurangan sampai 100; mengenali dan mengembangkan pola gambar dan pola "
+        "bilangan.",
+    "Pengukuran":
+        "Mengukur panjang dan berat benda menggunakan satuan baku; menentukan hubungan "
+        "antar-satuan baku panjang (cm, m) dan antar-satuan berat (g, kg); serta "
+        "mengukur dan mengestimasi luas dan volume menggunakan satuan tidak baku dan "
+        "satuan baku berupa bilangan cacah.",
+    "Geometri":
+        "Mendeskripsikan ciri berbagai bentuk bangun datar (segiempat, segitiga, segi "
+        "banyak); menyusun (komposisi) dan mengurai (dekomposisi) berbagai bangun datar "
+        "dengan lebih dari satu cara jika memungkinkan.",
+    "Analisis Data dan Peluang":
+        "Mengurutkan, membandingkan, menyajikan, menganalisis dan menginterpretasi data "
+        "dalam bentuk tabel, diagram gambar, piktogram, dan diagram batang (skala satu "
+        "satuan).",
+}
+
+CP_PPKN_B = {
+    "Pancasila":
+        "Mengidentifikasi makna sila-sila Pancasila, dan penerapannya dalam kehidupan "
+        "sehari-hari; mengenal karakter para perumus Pancasila; menunjukkan sikap "
+        "bangga menjadi anak Indonesia yang memiliki bahasa Indonesia sebagai bahasa "
+        "persatuan di lingkungan sekitar.",
+    "UUD Negara Republik Indonesia Tahun 1945":
+        "Mengidentifikasi dan melaksanakan aturan di sekolah dan lingkungan tempat "
+        "tinggal; mengidentifikasi dan menerapkan hak yang didapat dan kewajiban "
+        "sebagai anggota keluarga dan sebagai warga sekolah.",
+    "Bhinneka Tunggal Ika":
+        "Membedakan dan menghargai identitas, keluarga, dan teman-temannya sesuai "
+        "budaya, suku bangsa, bahasa, agama dan kepercayaannya di lingkungan sekitar.",
+    "Negara Kesatuan Republik Indonesia":
+        "Mengidentifikasi lingkungan tempat tinggal (RT, RW, desa atau kelurahan, dan "
+        "kecamatan) sebagai bagian dari wilayah Negara Kesatuan Republik Indonesia; "
+        "menunjukkan perilaku bekerjasama dalam berbagai bentuk keberagaman suku "
+        "bangsa, sosial, dan budaya di Indonesia yang terikat persatuan dan kesatuan "
+        "di lingkungan sekitar.",
+}
+
+CP_IPAS_B = {
+    "Pemahaman IPAS":
+        "Di akhir Fase B, murid memahami karakteristik makhluk hidup, wujud zat dan "
+        "perubahannya, energi dan perubahannya, listrik dan magnet, gaya, pergantian "
+        "waktu, cuaca dan musim, interaksi sosial, letak geografis, serta keragaman "
+        "bentang alam, sosial, budaya, dan ekonomi. Di kelas III fokus diarahkan pada: "
+        "bentuk dan fungsi pancaindra; siklus hidup makhluk hidup dan upaya "
+        "pelestariannya; perubahan wujud zat serta sumber dan bentuk energi dalam "
+        "kehidupan sehari-hari (tingkat pengenalan); peran, tugas, dan tanggung jawab "
+        "serta interaksi sosial di sekitar rumah dan sekolah; letak kota/kabupaten dan "
+        "provinsi tempat tinggal melalui peta konvensional atau digital.",
+    "Keterampilan Proses":
+        "Keterampilan ilmiah yang digunakan untuk membelajarkan Pemahaman IPAS, "
+        "mencakup: mengamati; mempertanyakan dan memprediksi; merencanakan dan "
+        "melakukan penyelidikan; memproses, menganalisis data dan informasi; "
+        "mengevaluasi dan refleksi; serta mengomunikasikan hasil. Keterampilan proses "
+        "bukan urutan langkah yang kaku, melainkan siklus dinamis yang disesuaikan "
+        "dengan perkembangan murid, dan disampaikan terintegrasi dengan Pemahaman IPAS.",
+}
+
+CP_SENI_B = {
+    "Seni Musik":
+        "Mengalami (Experiencing): Mengenali nada dan pola irama menggunakan anggota "
+        "tubuh maupun alat musik. "
+        "Merefleksikan (Reflecting): Melakukan umpan balik mengenai praktik bermusik "
+        "diri sendiri atau orang lain menggunakan istilah musik. "
+        "Berpikir dan Bekerja Artistik (Thinking and Working Artistically): Menirukan "
+        "pola irama dan melodi menggunakan alat musik ritmis atau melodis; menyebutkan "
+        "karakteristik ragam alat musik dan bunyi yang dihasilkan; mengetahui cara "
+        "memainkan dan merawat alat musik. "
+        "Menciptakan (Creating): Membuat bunyi menggunakan anggota tubuh atau alat "
+        "musik ritmis dan melodis yang tersedia di lingkungan sekitar. "
+        "Berdampak (Impacting): Menunjukkan minat dalam kegiatan bermusik.",
+    "Seni Rupa":
+        "Mengalami (Experiencing): Mengidentifikasi unsur rupa dan prinsip desain "
+        "dalam benda-benda di sekitar/karya seni rupa. "
+        "Merefleksikan (Reflecting): Merefleksikan dan mengapresiasi karya diri sendiri "
+        "dan teman sekelas menggunakan kosa kata seni rupa yang sesuai. "
+        "Berpikir dan Bekerja Artistik (Thinking and Working Artistically): Mengenali "
+        "dan menguji coba alat dan/atau bahan yang dimiliki serta prosedur "
+        "penggunaannya. "
+        "Menciptakan (Making/Creating): Membuat karya seni rupa berdasarkan pengalaman "
+        "dan hasil pengamatan terhadap lingkungan sekitar. "
+        "Berdampak (Impacting): Menghasilkan karya seni rupa yang berdampak pada "
+        "perasaan atau mewakili harapannya.",
+    "Seni Tari":
+        "Mengalami (Experiencing): Mengamati bentuk penyajian tari berdasarkan latar "
+        "belakang serta mengeksplorasi unsur utama tari sesuai level gerak, dan "
+        "perubahan arah hadap. "
+        "Merefleksikan (Reflecting): Mengidentifikasi unsur utama tari sesuai level "
+        "gerak, dan perubahan arah hadap, serta menilai pencapaian diri saat melakukan "
+        "aktivitas pembelajaran tari. "
+        "Menciptakan (Creating): Mengembangkan gerak dengan unsur utama tari, level, "
+        "dan perubahan arah hadap; mengembangkan gerak tari yang memiliki kesatuan "
+        "gerak yang indah sesuai level dan perubahan arah hadap yang harmonis.",
+    "Seni Teater":
+        "Mengalami (Experiencing): Mengenal teknik dasar akting (pemeranan) melalui "
+        "proses meniru (mimesis), mengenal gerak tubuh, suara/vokal sesuai tokoh/peran "
+        "atau perilaku objek sekitar. "
+        "Merefleksikan (Reflecting): Mengenali lingkungan sekitarnya dan pengalaman "
+        "dalam bermain teater. "
+        "Menciptakan (Creating): Mengamati berbagai peran, mengenal tokoh di sekitar, "
+        "dan memainkan sebuah lakon dalam cerita. "
+        "Berdampak (Impacting): Mengenal bentuk lakon dalam bermain teater.",
+}
+
+CP_KKA_C = {
+    "Berpikir Komputasional":
+        "Pada akhir Fase C, murid memahami permasalahan sederhana dalam kehidupan "
+        "sehari-hari, menerapkan pemecahan masalah secara sistematis, serta menuliskan "
+        "instruksi logis dan terstruktur menggunakan sekumpulan kosakata atau simbol. "
+        "Berpikir komputasional mencakup dekomposisi, abstraksi, identifikasi pola, "
+        "dan perancangan algoritma untuk merumuskan solusi yang dapat dijalankan "
+        "manusia atau mesin.",
+    "Algoritma Pemrograman":
+        "Membaca dan menulis instruksi yang logis, sistematis, bertahap, dan linier "
+        "berdasarkan paradigma pemrograman yang meningkat secara berjenjang; pada "
+        "jenjang SD dilaksanakan antara lain melalui unplugged (tanpa perangkat), "
+        "plugged dengan blok kode, dan/atau internet-based sesuai kesiapan sekolah.",
+    "Literasi Digital":
+        "Kecakapan bermedia digital yang berfokus pada produksi dan diseminasi konten "
+        "dengan memahami etika dan keamanan digital.",
+    "Analisis Data":
+        "Menstrukturkan, menginput, memproses (menganalisis, menyimpulkan, memutuskan, "
+        "memprediksi), dan menyajikan data secara bermakna.",
+    "Literasi dan Etika Kecerdasan Artifisial":
+        "Pada akhir Fase C, murid memahami konsep dasar KA sederhana, mengetahui "
+        "perbedaan antara mesin cerdas dan mesin non-cerdas, serta etika dasar "
+        "penggunaan KA seperti empati dan tidak menyakiti orang lain.",
+    "Pemanfaatan dan Pengembangan Kecerdasan Artifisial":
+        "Kemampuan memanfaatkan KA untuk penyelesaian masalah dan peningkatan "
+        "efisiensi dalam kehidupan nyata, serta menciptakan dan memperbaiki sistem KA "
+        "sederhana sesuai usia jenjang SD.",
+}
+
+
 def kn(sem, elemen, indikator, soal, kunci, pedoman, bentuk="Uraian/Kinerja"):
     return {"sem": sem, "elemen": elemen, "indikator": indikator,
             "bentuk": bentuk, "soal": soal, "kunci": kunci, "pedoman": pedoman}

@@ -12,6 +12,9 @@ mencocokkan kembali dengan dokumen resmi satuan pendidikannya. Data yang
 belum tersedia (nama sekolah/guru, dsb.) ditulis sebagai `[ISI DATA]`.
 JP yang dipakai adalah alokasi intrakurikuler (1 JP = 35 menit); alokasi
 Projek Penguatan Profil Pelajar Pancasila (P5) dikelola terpisah oleh sekolah.
+Koding dan Kecerdasan Artifisial (KKA) adalah mata pelajaran pilihan
+(Permendikdasmen 13/2025) yang implementasinya di SD dimulai Kelas V secara
+bertahap sesuai kesiapan sekolah, dengan alokasi 2 JP/minggu.
 
 ## Status
 
@@ -25,21 +28,28 @@ Projek Penguatan Profil Pelajar Pancasila (P5) dikelola terpisah oleh sekolah.
 | Guru Kelas - Matematika (Fase A) | II | `output/GuruKelasII_Matematika_TA2026-2027.docx` | 180 |
 | Guru Kelas - Pendidikan Pancasila (Fase A) | II | `output/GuruKelasII_PendidikanPancasila_TA2026-2027.docx` | 144 |
 | Guru Kelas - Seni dan Budaya (Fase A) | II | `output/GuruKelasII_SeniBudaya_TA2026-2027.docx` | 108 |
+| Guru Kelas - Bahasa Indonesia (Fase B) | III | `output/GuruKelasIII_BahasaIndonesia_TA2026-2027.docx` | 216 |
+| Guru Kelas - Matematika (Fase B) | III | `output/GuruKelasIII_Matematika_TA2026-2027.docx` | 180 |
+| Guru Kelas - Pendidikan Pancasila (Fase B) | III | `output/GuruKelasIII_PendidikanPancasila_TA2026-2027.docx` | 144 |
+| Guru Kelas - IPAS (Fase B) | III | `output/GuruKelasIII_IPAS_TA2026-2027.docx` | 180 |
+| Guru Kelas - Seni dan Budaya (Fase B) | III | `output/GuruKelasIII_SeniBudaya_TA2026-2027.docx` | 108 |
+| Koding dan Kecerdasan Artifisial (KKA, Fase C, mapel pilihan) | V | `output/KelasV_KodingKA_TA2026-2027.docx` | 72 |
 
 Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap).
 
 ## Roadmap lanjutan
 
-1. Guru Kelas Kelas III-VI (ditambah IPAS mulai kelas III).
-2. Seni dan Budaya Kelas I (jenis seni dipilih satuan pendidikan: musik/rupa/tari/teater).
-3. PAI dan Budi Pekerti Kelas I-VI.
+1. Guru Kelas Kelas IV-VI (Fase B-C, termasuk IPAS).
+2. Koding dan Kecerdasan Artifisial (KKA) Kelas VI (64 JP, mengikuti 32 minggu efektif).
+3. Seni dan Budaya Kelas I (jenis seni dipilih satuan pendidikan: musik/rupa/tari/teater).
+4. PAI dan Budi Pekerti Kelas I-VI.
 
 ## Membangun ulang
 
 ```bash
 cd generator
 python3 build_all.py    # PJOK Kelas I-VI
-python3 build_guru.py   # Guru Kelas I-II (ditambah Seni dan Budaya di Kelas II)
+python3 build_guru.py   # Guru Kelas I-III dan KKA Kelas V
 ```
 
 Hasil .docx ditulis ke folder `output/`.
