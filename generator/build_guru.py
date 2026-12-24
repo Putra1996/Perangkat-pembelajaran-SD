@@ -33,6 +33,7 @@ from guru_kelas6_mat import GRADE6_MAT, CP_MAT6
 from guru_kelas6_ppkn import GRADE6_PPKN, CP_PPKN6
 from guru_kelas6_ipas import GRADE6_IPAS, CP_IPAS6
 from guru_kelas6_seni import GRADE6_SENI, CP_SENI6
+from guru_kelas1_seni import GRADE1_SENI, CP_SENI1
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "output")
 os.makedirs(OUT, exist_ok=True)
@@ -67,6 +68,7 @@ JOBS = [
     (GRADE6_PPKN, CP_PPKN6, "GuruKelasVI_PendidikanPancasila_TA2026-2027.docx"),
     (GRADE6_IPAS, CP_IPAS6, "GuruKelasVI_IPAS_TA2026-2027.docx"),
     (GRADE6_SENI, CP_SENI6, "GuruKelasVI_SeniBudaya_TA2026-2027.docx"),
+    (GRADE1_SENI, CP_SENI1, "GuruKelasI_SeniBudaya_TA2026-2027.docx"),
 ]
 
 if __name__ == "__main__":

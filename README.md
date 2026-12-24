@@ -24,6 +24,7 @@ bertahap sesuai kesiapan sekolah, dengan alokasi 2 JP/minggu.
 | Guru Kelas - Bahasa Indonesia (Fase A) | I | `output/GuruKelasI_BahasaIndonesia_TA2026-2027.docx` | 216 |
 | Guru Kelas - Matematika (Fase A) | I | `output/GuruKelasI_Matematika_TA2026-2027.docx` | 144 |
 | Guru Kelas - Pendidikan Pancasila (Fase A) | I | `output/GuruKelasI_PendidikanPancasila_TA2026-2027.docx` | 144 |
+| Guru Kelas - Seni dan Budaya (Fase A) | I | `output/GuruKelasI_SeniBudaya_TA2026-2027.docx` | 108 |
 | Guru Kelas - Bahasa Indonesia (Fase A) | II | `output/GuruKelasII_BahasaIndonesia_TA2026-2027.docx` | 252 |
 | Guru Kelas - Matematika (Fase A) | II | `output/GuruKelasII_Matematika_TA2026-2027.docx` | 180 |
 | Guru Kelas - Pendidikan Pancasila (Fase A) | II | `output/GuruKelasII_PendidikanPancasila_TA2026-2027.docx` | 144 |
@@ -55,8 +56,7 @@ Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kel
 
 ## Roadmap lanjutan
 
-1. Seni dan Budaya Kelas I (jenis seni dipilih satuan pendidikan: musik/rupa/tari/teater).
-2. PAI dan Budi Pekerti Kelas I-VI.
+1. PAI dan Budi Pekerti Kelas I-VI.
 
 ## Membangun ulang
 
