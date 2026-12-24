@@ -35,9 +35,12 @@ def periksa(path, stats, viol):
     for h in h1:
         m = re.match(r"^([A-Z]\d*)\.\s", h)
         pref.append(m.group(1) if m else "?")
-    harap = ["A"] + [f"B{i}" for i in range(1, 16)]
+    harap = ["A"] + [f"B{i}" for i in range(1, 17)]
     stats["dokumen"] += 1
-    if pref != harap:
+    if nama.startswith("PROTA-PROSEM_"):
+        if pref not in (["A", "B1", "B2"], ["A", "B1", "B2", "?"]):
+            viol.append((nama, "H1-PP", f"urutan heading dokumen terpisah {pref}"))
+    elif pref != harap:
         viol.append((nama, "H1", f"urutan {pref} != {harap}"))
     # ---- body loop: langkah blocks + general groups
     expected = 1

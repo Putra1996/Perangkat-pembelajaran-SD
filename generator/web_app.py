@@ -34,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from data_guru import KOLOM
-from docx_builder import generate_grade
+from docx_builder import generate_grade, generate_prota_prosem
 
 import build_all as _build_all
 import build_guru as _build_guru
@@ -134,8 +134,21 @@ def bangun_katalog():
             label = f"{judul_mapel} Kelas {roman}"
         grup["items"].append({"file": nama, "label": label, "kelas": roman})
 
+    # Dokumen terpisah PROTA & PROSEM untuk setiap perangkat
+    generators_pp = {}
+    grup_pp = tambah_grup("protaposem", "PROTA & PROSEM (dokumen terpisah) — Semua Mapel/Kelas")
+    for gid0, grup0 in list(kelompok.items()):
+        if gid0 == "protaposem":
+            continue
+        for it in grup0["items"]:
+            nama_pp = "PROTA-PROSEM_" + it["file"]
+            generators_pp[nama_pp] = generators[it["file"]]
+            grup_pp["items"].append({"file": nama_pp,
+                                     "label": "PROTA-PROSEM " + it["label"],
+                                     "kelas": it.get("kelas", "")})
+
     urutan = ["pjok", "guru-BahasaIndonesia", "guru-Matematika", "guru-PendidikanPancasila",
-              "guru-IPAS", "guru-SeniBudaya", "pai", "inggris", "jawa", "kokurikuler", "kka"]
+              "guru-IPAS", "guru-SeniBudaya", "pai", "inggris", "jawa", "kokurikuler", "kka", "protaposem"]
     groups = []
     for gid in urutan:
         if gid in kelompok:
@@ -144,10 +157,10 @@ def bangun_katalog():
     for gid, grup in kelompok.items():  # kelompok tak terduga (just in case)
         if grup not in groups:
             groups.append(grup)
-    return groups, generators
+    return groups, generators, generators_pp
 
 
-GROUPS, GENERATORS = bangun_katalog()
+GROUPS, GENERATORS, GENERATORS_PP = bangun_katalog()
 
 # ------------------------------------------------------------------- HTML ---
 HTML = r"""<!DOCTYPE html>
@@ -222,6 +235,7 @@ HTML = r"""<!DOCTYPE html>
       <button type="button" data-pilih="pjok">Semua PJOK</button>
       <button type="button" data-pilih="pai">Semua PAI</button>
       <button type="button" data-pilih="gurukelas">Semua Guru Kelas 1–6</button>
+      <button type="button" data-pilih="protaposem">Semua PROTA-PROSEM</button>
       <button type="button" data-pilih="semua">Centang Semua (<span id="total"></span>)</button>
       <button type="button" data-pilih="bersih">Bersihkan</button>
     </div>
@@ -361,9 +375,9 @@ class Handler(BaseHTTPRequestHandler):
                                 json.dumps(GROUPS, ensure_ascii=False))
             self._kirim(200, html.encode("utf-8"), "text/html; charset=utf-8")
         elif self.path == "/api/devices":
-            self._json(200, {"groups": GROUPS, "total": len(GENERATORS)})
+            self._json(200, {"groups": GROUPS, "total": len(GENERATORS) + len(GENERATORS_PP)})
         elif self.path == "/api/status":
-            self._json(200, {"ok": True, "total": len(GENERATORS), "pdf": bool(_cari_soffice())})
+            self._json(200, {"ok": True, "total": len(GENERATORS) + len(GENERATORS_PP), "pdf": bool(_cari_soffice())})
         else:
             self._json(404, {"error": "tidak ditemukan"})
 
@@ -382,7 +396,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         data = payload.get("data") or {}
         images = payload.get("images") or {}
-        selected = [s for s in (payload.get("selected") or []) if s in GENERATORS]
+        selected = [s for s in (payload.get("selected") or []) if s in GENERATORS or s in GENERATORS_PP]
         nama_sekolah = str(data.get("nama_sekolah", "")).strip()
         nama_guru = str(data.get("nama_guru", "")).strip()
         if not nama_sekolah or not nama_guru:
@@ -434,8 +448,12 @@ class Handler(BaseHTTPRequestHandler):
                 os.environ["SEKOLAH_CONFIG_PATH"] = cfg_path
                 try:
                     for nama in selected:
-                        grade, cp = GENERATORS[nama]
-                        generate_grade(grade, cp, os.path.join(td, nama))
+                        if nama in GENERATORS_PP:
+                            grade, cp = GENERATORS_PP[nama]
+                            generate_prota_prosem(grade, cp, os.path.join(td, nama))
+                        else:
+                            grade, cp = GENERATORS[nama]
+                            generate_grade(grade, cp, os.path.join(td, nama))
                 finally:
                     if sebelumnya is None:
                         os.environ.pop("SEKOLAH_CONFIG_PATH", None)
@@ -471,7 +489,7 @@ def main():
     ap.add_argument("--port", type=int, default=8765)
     args = ap.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"Web perangkat berjalan di http://{args.host}:{args.port}  (total {len(GENERATORS)} perangkat)", flush=True)
+    print(f"Web perangkat berjalan di http://{args.host}:{args.port}  (total {len(GENERATORS) + len(GENERATORS_PP)} perangkat)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -5,7 +5,7 @@ Bahasa Inggris Kelas III-VI, Muatan Lokal Bahasa Jawa Kelas I-VI, Kokurikuler
 Kelas I-VI, dan Koding/KA Kelas V-VI.
 Jalankan: python3 build_guru.py"""
 import os
-from docx_builder import generate_grade
+from docx_builder import generate_grade, generate_prota_prosem
 from guru_kelas1_bi import GRADE1_BI, CP_BI
 from guru_kelas1_mat import GRADE1_MAT, CP_MAT
 from guru_kelas1_ppkn import GRADE1_PPKN, CP_PPKN
@@ -129,3 +129,6 @@ if __name__ == "__main__":
         out = os.path.join(OUT, name)
         generate_grade(g, cp, out)
         print("OK:", out, f"(JP ganjil {ganjil} + genap {genap} = {total})")
+        out_pp = os.path.join(OUT, "PROTA-PROSEM_" + name)
+        generate_prota_prosem(g, cp, out_pp)
+        print("OK:", out_pp)
