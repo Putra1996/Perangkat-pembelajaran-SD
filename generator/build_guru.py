@@ -1,11 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Runner Guru Kelas. Saat ini: Kelas I (BI, Matematika, Pendidikan Pancasila).
+"""Runner Guru Kelas. Saat ini: Kelas I (BI, Matematika, Pendidikan Pancasila)
+dan Kelas II (BI, Matematika, Pendidikan Pancasila, Seni dan Budaya).
 Jalankan: python3 build_guru.py"""
 import os
 from docx_builder import generate_grade
 from guru_kelas1_bi import GRADE1_BI, CP_BI
 from guru_kelas1_mat import GRADE1_MAT, CP_MAT
 from guru_kelas1_ppkn import GRADE1_PPKN, CP_PPKN
+from guru_kelas2_bi import GRADE2_BI, CP_BI2
+from guru_kelas2_mat import GRADE2_MAT, CP_MAT2
+from guru_kelas2_ppkn import GRADE2_PPKN, CP_PPKN2
+from guru_kelas2_seni import GRADE2_SENI, CP_SENI2
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "output")
 os.makedirs(OUT, exist_ok=True)
@@ -14,6 +19,10 @@ JOBS = [
     (GRADE1_BI, CP_BI, "GuruKelasI_BahasaIndonesia_TA2026-2027.docx"),
     (GRADE1_MAT, CP_MAT, "GuruKelasI_Matematika_TA2026-2027.docx"),
     (GRADE1_PPKN, CP_PPKN, "GuruKelasI_PendidikanPancasila_TA2026-2027.docx"),
+    (GRADE2_BI, CP_BI2, "GuruKelasII_BahasaIndonesia_TA2026-2027.docx"),
+    (GRADE2_MAT, CP_MAT2, "GuruKelasII_Matematika_TA2026-2027.docx"),
+    (GRADE2_PPKN, CP_PPKN2, "GuruKelasII_PendidikanPancasila_TA2026-2027.docx"),
+    (GRADE2_SENI, CP_SENI2, "GuruKelasII_SeniBudaya_TA2026-2027.docx"),
 ]
 
 if __name__ == "__main__":

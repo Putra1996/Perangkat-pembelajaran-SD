@@ -122,6 +122,58 @@ def pg(sem, elemen, indikator, soal, opsi, kunci, pedoman):
             "kunci": kunci, "pedoman": pedoman}
 
 
+CP_SENI_A = {
+    "Seni Musik":
+        "Mengalami (Experiencing): Mengenali unsur-unsur musik (nada dan irama) menggunakan "
+        "anggota tubuh maupun alat musik. "
+        "Merefleksikan (Reflecting): Melakukan umpan balik mengenai praktik bermain musik "
+        "diri sendiri atau orang lain menggunakan bahasa sehari-hari. "
+        "Berpikir dan Bekerja Artistik (Thinking and Working Artistically): Menirukan pola "
+        "irama dan nada menggunakan alat musik ritmis atau melodis; mengenali ragam alat "
+        "musik dan bunyi yang dihasilkan; mengenali cara memainkan dan membersihkan "
+        "instrumen/alat musik. "
+        "Menciptakan (Creating): Membuat pola irama menggunakan anggota tubuh atau alat "
+        "musik ritmis yang tersedia di lingkungan sekitar.",
+    "Seni Rupa":
+        "Mengalami (Experiencing): Mengenali dan menyebutkan unsur-unsur rupa dalam "
+        "benda-benda di sekitar/karya seni rupa. "
+        "Merefleksikan (Reflecting): Merefleksikan dan mengapresiasi karya diri sendiri. "
+        "Berpikir dan Bekerja Artistik (Thinking and Working Artistically): Mengenali dan "
+        "menguji coba alat dan/atau bahan yang dimiliki. "
+        "Menciptakan (Making/Creating): Membuat karya seni rupa berdasarkan pengalaman "
+        "dan hasil pengamatan terhadap lingkungan sekitar. "
+        "Berdampak (Impacting): Menghasilkan karya seni rupa yang berdampak pada perasaan "
+        "dirinya.",
+    "Seni Tari":
+        "Mengalami (Experiencing): Mengenal bentuk tari sebagai media komunikasi serta "
+        "mengembangkan kesadaran diri dalam bereksplorasi unsur utama tari meliputi gerak, "
+        "ruang, tenaga, waktu, gerak di tempat dan gerak berpindah. "
+        "Merefleksikan (Reflecting): Mengidentifikasi unsur utama tari meliputi gerak, "
+        "ruang, tenaga, waktu, gerak di tempat dan gerak berpindah, serta mengemukakan "
+        "pencapaian diri secara lisan, tulisan, dan kinestetik. "
+        "Berpikir dan Bekerja Artistik (Thinking and Working Artistically): Meragakan "
+        "hasil gerak berdasarkan etika sebagai penampil dan penonton dengan keyakinan dan "
+        "percaya diri saat mengekspresikan ide, perasaan kepada penonton atau lingkungan "
+        "sekitar. "
+        "Menciptakan (Creating): Mengembangkan unsur utama tari (gerak, ruang, waktu, dan "
+        "tenaga), gerak di tempat, dan gerak berpindah untuk membuat gerak sederhana yang "
+        "memiliki kesatuan gerak yang indah. "
+        "Berdampak (Impacting): Menerima proses pembelajaran sehingga tumbuh rasa ingin "
+        "tahu dan dapat menunjukkan antusiasme yang berdampak pada kemampuan diri dalam "
+        "menyelesaikan aktivitas pembelajaran tari.",
+    "Seni Teater":
+        "Mengalami (Experiencing): Mengamati, merespons, meniru gerak tubuh dan suara "
+        "sebagai media untuk mengomunikasikan emosi. "
+        "Merefleksikan (Reflecting): Mengenali pengalaman dan emosi selama proses "
+        "berseni teater serta menceritakan sebuah karya dengan kosakata sehari-hari. "
+        "Berpikir dan Bekerja Artistik (Thinking and Working Artistically): Mengenal "
+        "jenis-jenis properti/alat bantu yang dapat mendukung cerita/permainan peran. "
+        "Menciptakan (Creating): Mengeksplorasi beragam peran mengenai tokoh di sekitar "
+        "atau rekaan, dan memainkan sebuah lakon pertunjukan. "
+        "Berdampak (Impacting): Memainkan gerak dan lagu sesuai arahan dari pendidik.",
+}
+
+
 def kn(sem, elemen, indikator, soal, kunci, pedoman, bentuk="Uraian/Kinerja"):
     return {"sem": sem, "elemen": elemen, "indikator": indikator,
             "bentuk": bentuk, "soal": soal, "kunci": kunci, "pedoman": pedoman}
