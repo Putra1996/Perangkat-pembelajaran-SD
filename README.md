@@ -96,6 +96,15 @@ python3 input_data_guru.py --json berkas.json   # impor dari JSON (salin dari da
 python3 build_guru.py && python3 build_all.py   # bangun ulang -> semua dokumen terisi + halaman pengesahan
 ```
 
+### Lewat Web (isi sekali, pilih perangkat, unduh ZIP)
+
+```bash
+cd generator
+python3 web_app.py    # lalu buka http://127.0.0.1:8765 di browser
+```
+
+Di halaman web: isi data sekolah/guru sekali, unggah gambar tanda tangan guru/kepala sekolah dan cap sekolah, centang perangkat yang diinginkan (PJOK, PAI, Guru Kelas I–VI per mata pelajaran, Bahasa Inggris, Bahasa Jawa, Kokurikuler, KKA — ada tombol "Semua PJOK", "Semua PAI", "Semua Guru Kelas 1–6"), lalu klik **Buat & Unduh (.zip)**. Dokumen `.docx` terisi lengkap (termasuk halaman pengesahan) diunduh sebagai satu ZIP. Data yang dikirim hanya diproses sementara dan dihapus setelah unduhan selesai (tidak ditulis ke `data_sekolah.json`).
+
 Cara lain tanpa membangun ulang (mengisi dokumen `.docx` yang sudah ada di `output/`):
 
 ```bash

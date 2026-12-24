@@ -32,9 +32,14 @@ DEFAULTS = {k: "" for k in KOLOM}
 
 
 def muat_konfigurasi(path=None):
-    """Muat konfigurasi; kembalikan dict lengkap (kolom kosong = default)."""
+    """Muat konfigurasi; kembalikan dict lengkap (kolom kosong = default).
+
+    Bila argumen path kosong, variabel lingkungan SEKOLAH_CONFIG_PATH
+    dipakai bila ada (dipakai web_app.py untuk konfigurasi sementara
+    per permintaan unduhan, tanpa menyentuh data_sekolah.json).
+    """
     cfg = dict(DEFAULTS)
-    p = path or CONFIG_PATH
+    p = path or os.environ.get("SEKOLAH_CONFIG_PATH") or CONFIG_PATH
     if os.path.exists(p):
         try:
             with open(p, encoding="utf-8") as f:
