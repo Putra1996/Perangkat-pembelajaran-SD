@@ -433,6 +433,7 @@
          di tengah baris). break-inside:avoid mencegah halaman terbelah. */
       "@media print{" +
       ".docx-wrapper{display:block!important}" +
+      ".docx-wrapper table{max-width:100%!important;margin-left:auto!important;margin-right:auto!important}" +
       "section.docx{break-inside:avoid!important;page-break-inside:avoid!important}" +
       ".docx-wrapper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
     return "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"utf-8\">" +

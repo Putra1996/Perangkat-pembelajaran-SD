@@ -210,11 +210,40 @@ def make_table(doc, headers, rows, widths=None, header_fill=HEADER_FILL,
                 run.font.size = Pt(font_size)
                 run.font.name = 'Times New Roman'
                 run._element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
-    # Widths
-    if widths:
-        for i, w in enumerate(widths):
+    # Widths: proporsi yang diminta dinormalisasi ke lebar konten halaman,
+    # lalu DITULISKAN ke tblGrid dan tblW tabel. Penting: python-docx tidak
+    # memperbarui tblGrid dari lebar sel yang disetel setelah tabel dibuat —
+    # tanpa langkah ini semua kolom dirender selebar rata (Word/docx-preview
+    # mengikuti tblGrid), sehingga tabel lebar seperti Analisis CP dan
+    # PROTA tampil sempit dan tidak rapi walau proporsinya sudah didesain.
+    if widths and len(widths) == ncol:
+        sec = doc.sections[0]
+        avail_cm = sec.page_width.cm - sec.left_margin.cm - sec.right_margin.cm
+        total_w = float(sum(widths)) or avail_cm
+        dxa = [int(round(w / total_w * avail_cm * 567)) for w in widths]
+        dxa[-1] += int(round(avail_cm * 567)) - sum(dxa)
+        tbl = table._tbl
+        tblPr = tbl.find(qn('w:tblPr'))
+        if tblPr is None:
+            tblPr = OxmlElement('w:tblPr')
+            tbl.insert(0, tblPr)
+        tblW = tblPr.find(qn('w:tblW'))
+        if tblW is None:
+            tblW = OxmlElement('w:tblW')
+            gaya = tblPr.find(qn('w:tblStyle'))
+            if gaya is not None:
+                gaya.addnext(tblW)
+            else:
+                tblPr.append(tblW)
+        tblW.set(qn('w:w'), str(int(round(avail_cm * 567))))
+        tblW.set(qn('w:type'), 'dxa')
+        grid = tbl.find(qn('w:tblGrid'))
+        if grid is not None:
+            for gc, dval in zip(grid.findall(qn('w:gridCol')), dxa):
+                gc.set(qn('w:w'), str(dval))
+        for i, dval in enumerate(dxa):
             for row in table.rows:
-                row.cells[i].width = Cm(w)
+                row.cells[i].width = Cm(dval / 567)
     return table
 
 
