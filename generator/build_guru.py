@@ -1,0 +1,30 @@
+# -*- coding: utf-8 -*-
+"""Runner Guru Kelas. Saat ini: Kelas I (BI, Matematika, Pendidikan Pancasila).
+Jalankan: python3 build_guru.py"""
+import os
+from docx_builder import generate_grade
+from guru_kelas1_bi import GRADE1_BI, CP_BI
+from guru_kelas1_mat import GRADE1_MAT, CP_MAT
+from guru_kelas1_ppkn import GRADE1_PPKN, CP_PPKN
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "output")
+os.makedirs(OUT, exist_ok=True)
+
+JOBS = [
+    (GRADE1_BI, CP_BI, "GuruKelasI_BahasaIndonesia_TA2026-2027.docx"),
+    (GRADE1_MAT, CP_MAT, "GuruKelasI_Matematika_TA2026-2027.docx"),
+    (GRADE1_PPKN, CP_PPKN, "GuruKelasI_PendidikanPancasila_TA2026-2027.docx"),
+]
+
+if __name__ == "__main__":
+    for g, cp, name in JOBS:
+        # validasi konsistensi JP
+        total = sum(u["jp"] for u in g["units"])
+        ganjil = sum(u["jp"] for u in g["units"] if u["semester"] == "Ganjil")
+        genap = sum(u["jp"] for u in g["units"] if u["semester"] == "Genap")
+        assert total == g["jp_tahun"], (name, total, g["jp_tahun"])
+        assert ganjil == g["jp_tahun"] // 2 == genap, (name, ganjil, genap)
+        assert len(g["sumatif"]) == 16, (name, len(g["sumatif"]))
+        out = os.path.join(OUT, name)
+        generate_grade(g, cp, out)
+        print("OK:", out, f"(JP ganjil {ganjil} + genap {genap} = {total})")

@@ -70,7 +70,7 @@ def style_document(doc):
     h3.element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
 
 
-def add_page_number_footer(section, left_text=""):
+def add_page_number_footer(section, left_text="", mapel="PJOK"):
     footer = section.footer
     footer.is_linked_to_previous = False
     p = footer.paragraphs[0]
@@ -83,7 +83,7 @@ def add_page_number_footer(section, left_text=""):
     it = OxmlElement('w:instrText'); it.set(qn('xml:space'), 'preserve'); it.text = 'PAGE'
     f2 = OxmlElement('w:fldChar'); f2.set(qn('w:fldCharType'), 'end')
     run._r.append(f1); run._r.append(it); run._r.append(f2)
-    rt = p.add_run('  |  PJOK ' + left_text + '  |  Kurikulum Merdeka TA 2026/2027')
+    rt = p.add_run('  |  ' + mapel + ' ' + left_text + '  |  Kurikulum Merdeka TA 2026/2027')
     rt.font.name = 'Times New Roman'; rt.font.size = Pt(9)
 
 
@@ -226,16 +226,16 @@ def build_cover(doc, g):
       align=WD_ALIGN_PARAGRAPH.CENTER)
     P(doc, "SATUAN PENDIDIKAN DASAR", bold=True, size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
     P(doc, "PERANGKAT PEMBELAJARAN", bold=True, size=20, align=WD_ALIGN_PARAGRAPH.CENTER, color=NAVY)
-    P(doc, "PENDIDIKAN JASMANI, OLAHRAGA, DAN KESEHATAN (PJOK)", bold=True, size=16,
-      align=WD_ALIGN_PARAGRAPH.CENTER, color=NAVY, space_after=20)
+    P(doc, g.get('mapel_full', "PENDIDIKAN JASMANI, OLAHRAGA, DAN KESEHATAN (PJOK)"),
+      bold=True, size=16, align=WD_ALIGN_PARAGRAPH.CENTER, color=NAVY, space_after=20)
     P(doc, f"KELAS {g['kelas']} (FASE {g['fase']})", bold=True, size=14,
       align=WD_ALIGN_PARAGRAPH.CENTER)
     P(doc, "KURIKULUM MERDEKA", bold=True, size=13, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
     # kotak identitas ringkas
     info = [
         ("Satuan Pendidikan", "[ISI DATA: Nama Sekolah]"),
-        ("Nama Guru", "[ISI DATA: Nama Lengkap Guru PJOK]"),
-        ("Mata Pelajaran", "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)"),
+        ("Nama Guru", g.get('guru_label', "[ISI DATA: Nama Lengkap Guru PJOK]")),
+        ("Mata Pelajaran", g.get('mapel_nama', "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)")),
         ("Kelas / Fase", f"Kelas {g['kelas']} / Fase {g['fase']}"),
         ("Tahun Ajaran", "2026/2027"),
         ("Semester", "Ganjil dan Genap"),
@@ -243,7 +243,8 @@ def build_cover(doc, g):
     t = make_table(doc, ["Unsur", "Keterangan"], info, widths=[5, 11], font_size=11,
                    align_center_cols=[], zebra=True)
     spacer(doc, 30)
-    P(doc, "Dokumen ini disusun berdasarkan Capaian Pembelajaran PJOK", italic=True, size=10,
+    P(doc, "Dokumen ini disusun berdasarkan Capaian Pembelajaran " +
+      g.get('mapel_nama', "PJOK"), italic=True, size=10,
       align=WD_ALIGN_PARAGRAPH.CENTER)
     P(doc, "Keputusan Kepala BSKAP Nomor 046/H/KR/2025 dan Permendikdasmen Nomor 13 Tahun 2025.",
       italic=True, size=10, align=WD_ALIGN_PARAGRAPH.CENTER)
@@ -257,7 +258,7 @@ def build_identitas(doc, g):
         ["2", "Alamat Sekolah", "[ISI DATA: Alamat Lengkap Sekolah]"],
         ["3", "Nama Guru / Pengembang", "[ISI DATA: Nama Lengkap]"],
         ["4", "NIP Guru", "[ISI DATA: NIP]"],
-        ["5", "Mata Pelajaran", "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)"],
+        ["5", "Mata Pelajaran", g.get('mapel_nama', "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)")],
         ["6", "Kelas / Fase", f"Kelas {g['kelas']} / Fase {g['fase']}"],
         ["7", "Kurikulum", "Kurikulum Merdeka"],
         ["8", "Tahun Ajaran", "2026/2027"],
@@ -271,16 +272,15 @@ def build_identitas(doc, g):
 
 # ===================== B1. Capaian Pembelajaran =====================
 def build_cp(doc, g, CP):
-    h1(doc, "B1. CAPAIAN PEMBELAJARAN (CP) PJOK")
+    mapel = g.get('mapel_nama', "PJOK")
+    h1(doc, f"B1. CAPAIAN PEMBELAJARAN (CP) {g.get('mapel', 'PJOK')}")
     P(doc, f"Fase {g['fase']} (Kelas {g['kelas']}). Sumber: Keputusan Kepala BSKAP Nomor 046/H/KR/2025 "
            f"tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, "
-           f"dan Menengah. PJOK memiliki empat elemen.", italic=True, size=9)
+           f"dan Menengah. {mapel} memiliki {len(CP[g['fase']])} elemen.", italic=True, size=9)
     spacer(doc, 4)
-    elemen = ["Terampil Bergerak", "Belajar melalui Gerak", "Bergaya Hidup Aktif",
-              "Memilih Hidup yang Menyehatkan"]
     rows = []
-    for e in elemen:
-        rows.append([e, CP[g['fase']][e]])
+    for e, teks in CP[g['fase']].items():
+        rows.append([e, teks])
     make_table(doc, ["Elemen CP", "Capaian Pembelajaran Akhir Fase"], rows,
                widths=[5, 15], font_size=10)
 
@@ -498,7 +498,7 @@ def build_b8_modul(doc, g):
         h2(doc, f"MODUL {u['kode']} — {u['nama']} (Semester {u['semester']})")
         # identitas modul
         meta = [
-            ["Mata Pelajaran", "PJOK", "Fase / Kelas", f"Fase {g['fase']} / Kelas {g['kelas']}"],
+            ["Mata Pelajaran", g.get('mapel', "PJOK"), "Fase / Kelas", f"Fase {g['fase']} / Kelas {g['kelas']}"],
             ["Elemen CP", u['elemen'], "Alokasi Waktu", f"{u['jp']} JP ({u['pert']})"],
             ["Minggu Ke-", f"{u['wk'][0]}–{u['wk'][1]}", "Semester", u['semester']],
         ]
@@ -559,7 +559,7 @@ def build_b10_lkpd(doc, g):
     for u in g['units']:
         h2(doc, f"LKPD {u['kode']} — {u['nama']}")
         ident = [
-            ["Mata Pelajaran", "PJOK", "Kelas/Semester", f"Kelas {g['kelas']} / {u['semester']}"],
+            ["Mata Pelajaran", g.get('mapel', "PJOK"), "Kelas/Semester", f"Kelas {g['kelas']} / {u['semester']}"],
             ["Elemen", u['elemen'], "Alokasi", f"{u['jp']} JP"],
             ["Petunjuk", u['lkpd']['petunjuk'], ""],
         ]
@@ -584,7 +584,7 @@ def build_b11_asesmen(doc, g):
     h2(doc, "11.1 Asesmen Diagnostik (Awal Tahun)")
     P(doc, "Digunakan untuk memetakan karakteristik, kesiapan, minat, dan gaya belajar peserta didik "
            "sebelum pembelajaran dimulai.", italic=True, size=9)
-    diag = [
+    diag = g.get('diagnostik') or [
         ["1", "Kesiapan fisik & minat", "Lembar observasi gerak dasar & wawancara singkat", "September (Minggu 1–2)"],
         ["2", "Pemahaman hidup sehat", "Tes lisan: apa itu makanan bergizi & cuci tangan", "September"],
         ["3", "Gaya belajar", "Kuesioner sederhana (visual/audio/kinestetik)", "September"],
@@ -646,11 +646,11 @@ def build_b12_rubrik(doc, g):
         ["", "", "Cukup kooperatif dalam kelompok", "3"],
         ["", "", "Masih egois, perlu arahan", "2"],
         ["", "", "Sulit bekerja sama", "1"],
-        ["3", "Sportivitas", "Menghargai lawan/main, menerima menang-kalah dengan lapang dada", "4"],
+        ["3", "Sportivitas", "Menghargai teman/lawan, menerima hasil dengan lapang dada", "4"],
         ["", "", "Cukup sportif", "3"],
         ["", "", "Kadang protes/marah bila kalah", "2"],
         ["", "", "Sering tidak sportif", "1"],
-        ["4", "Jujur & Aman", "Jujur dalam permainan & menjaga keselamatan diri/teman", "4"],
+        ["4", "Jujur & Aman", "Jujur dalam kegiatan & menjaga keselamatan diri/teman", "4"],
         ["", "", "Cukup jujur & menjaga keamanan", "3"],
         ["", "", "Perlu pengawasan", "2"],
         ["", "", "Sering melanggar keamanan", "1"],
@@ -688,14 +688,26 @@ def build_b13_remedial(doc, g):
     P(doc, "Berdasarkan hasil asesmen, peserta didik yang belum mencapai KKM (≤70) mengikuti remedial; "
            "yang telah melampaui KKM (>85) diberi pengayaan.", italic=True, size=9)
     spacer(doc, 3)
-    rem = [
-        ["Remedial", "Latihan gerak dasar bertahap & permainan modifikasi kecepatan rendah",
-         "Pekan pengayaan/perbaikan (setelah asesmen)"],
-        ["Remedial", "Pendampingan LKPD & penjelasan ulang konsep (kelompok kecil)", "Jam layanan/istirahat"],
-        ["Pengayaan", "Permainan dengan aturan tambahan / variasi tantangan", "Kegiatan ekstrakurikuler/UKS"],
-        ["Pengayaan", "Menjadi instruktur kecil (peer tutor) & demonstrasi", "Saat pembelajaran berkelompok"],
-        ["Pengayaan", "Proyek kecil: poster pola makan sehat / demo pertolongan pertama", "Tugas rumah terstruktur"],
-    ]
+    if g.get('remedial'):
+        rem = g['remedial']
+    elif g.get('mapel', "PJOK") == "PJOK":
+        rem = [
+            ["Remedial", "Latihan gerak dasar bertahap & permainan modifikasi kecepatan rendah",
+             "Pekan pengayaan/perbaikan (setelah asesmen)"],
+            ["Remedial", "Pendampingan LKPD & penjelasan ulang konsep (kelompok kecil)", "Jam layanan/istirahat"],
+            ["Pengayaan", "Permainan dengan aturan tambahan / variasi tantangan", "Kegiatan ekstrakurikuler/UKS"],
+            ["Pengayaan", "Menjadi instruktur kecil (peer tutor) & demonstrasi", "Saat pembelajaran berkelompok"],
+            ["Pengayaan", "Proyek kecil: poster pola makan sehat / demo pertolongan pertama", "Tugas rumah terstruktur"],
+        ]
+    else:
+        rem = [
+            ["Remedial", "Penjelasan ulang konsep prasyarat dengan benda/media konkret (kelompok kecil)",
+             "Pekan perbaikan (setelah asesmen)"],
+            ["Remedial", "Pendampingan LKPD bertahap & tutor sebaya", "Jam layanan/pembelajaran tambahan"],
+            ["Pengayaan", "Tantangan/masalah terbuka & proyek mini aplikasi konsep", "Pembelajaran berkelompok"],
+            ["Pengayaan", "Menjadi tutor sebaya & mempresentasikan hasil karya", "Saat diskusi/presentasi kelas"],
+            ["Pengayaan", "Proyek kecil terstruktur di rumah bersama orang tua", "Tugas rumah terstruktur"],
+        ]
     make_table(doc, ["Jenis", "Kegiatan", "Waktu Pelaksanaan"], rem,
                widths=[2.5, 9, 4.5], font_size=9)
 
@@ -721,7 +733,7 @@ def build_b14_jurnal(doc, g):
 
 # ===================== B15. Rekapitulasi =====================
 def build_b15_rekap(doc, g):
-    h1(doc, "B15. REKAPITULASI KETERTcapAIAN TUJUAN PEMBELAJARAN")
+    h1(doc, "B15. REKAPITULASI KETERCAPAIAN TUJUAN PEMBELAJARAN")
     P(doc, "Rekap ketercapaian TP per peserta didik (contoh; dilanjutkan sesuai daftar nilai). "
            "Skala 1–4 atau nilai akhir 0–100.", italic=True, size=9)
     spacer(doc, 3)
@@ -747,8 +759,8 @@ def generate_grade(g, CP, out_path):
     doc = Document()
     style_document(doc)
     sec = doc.sections[0]
-    add_header(sec, "[ISI DATA: Nama Sekolah] — PJOK Kelas " + g['kelas'])
-    add_page_number_footer(sec, "Kelas " + g['kelas'])
+    add_header(sec, "[ISI DATA: Nama Sekolah] — " + g.get('mapel', "PJOK") + " Kelas " + g['kelas'])
+    add_page_number_footer(sec, "Kelas " + g['kelas'], g.get('mapel', "PJOK"))
     build_cover(doc, g)
     # reset footer numbering style on content (already set)
     build_identitas(doc, g)
