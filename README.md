@@ -45,21 +45,25 @@ bertahap sesuai kesiapan sekolah, dengan alokasi 2 JP/minggu.
 | Guru Kelas - Pendidikan Pancasila (Fase C) | V | `output/GuruKelasV_PendidikanPancasila_TA2026-2027.docx` | 144 |
 | Guru Kelas - IPAS (Fase C) | V | `output/GuruKelasV_IPAS_TA2026-2027.docx` | 180 |
 | Guru Kelas - Seni dan Budaya (Fase C) | V | `output/GuruKelasV_SeniBudaya_TA2026-2027.docx` | 108 |
+| Guru Kelas - Bahasa Indonesia (Fase C) | VI | `output/GuruKelasVI_BahasaIndonesia_TA2026-2027.docx` | 192 |
+| Guru Kelas - Matematika (Fase C) | VI | `output/GuruKelasVI_Matematika_TA2026-2027.docx` | 160 |
+| Guru Kelas - Pendidikan Pancasila (Fase C) | VI | `output/GuruKelasVI_PendidikanPancasila_TA2026-2027.docx` | 128 |
+| Guru Kelas - IPAS (Fase C) | VI | `output/GuruKelasVI_IPAS_TA2026-2027.docx` | 160 |
+| Guru Kelas - Seni dan Budaya (Fase C) | VI | `output/GuruKelasVI_SeniBudaya_TA2026-2027.docx` | 96 |
 
-Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap).
+Setiap dokumen: 8 unit, 24 TP, 16 butir sumatif (8 ganjil + 8 genap). Khusus Kelas VI mengikuti 32 minggu efektif (16 ganjil + 16 genap).
 
 ## Roadmap lanjutan
 
-1. Guru Kelas Kelas VI (Fase C, mengikuti 32 minggu efektif).
-2. Seni dan Budaya Kelas I (jenis seni dipilih satuan pendidikan: musik/rupa/tari/teater).
-3. PAI dan Budi Pekerti Kelas I-VI.
+1. Seni dan Budaya Kelas I (jenis seni dipilih satuan pendidikan: musik/rupa/tari/teater).
+2. PAI dan Budi Pekerti Kelas I-VI.
 
 ## Membangun ulang
 
 ```bash
 cd generator
 python3 build_all.py    # PJOK Kelas I-VI
-python3 build_guru.py   # Guru Kelas I-V dan KKA Kelas V-VI
+python3 build_guru.py   # Guru Kelas I-VI dan KKA Kelas V-VI
 ```
 
 Hasil .docx ditulis ke folder `output/`.
