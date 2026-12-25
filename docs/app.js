@@ -747,13 +747,26 @@
     return daftar.join("\n");
   }
 
+  function sectionLandscape(s) {
+    var gaya = (s && s.getAttribute("style")) || "";
+    var mw = gaya.match(/width:\s*([\d.]+)pt/);
+    var mh = gaya.match(/min-height:\s*([\d.]+)pt/);
+    return !!(mw && mh && parseFloat(mw[1]) > parseFloat(mh[1]));
+  }
+
   function bangunHtmlCetak(area) {
+    if (area.querySelectorAll) {
+      Array.prototype.forEach.call(area.querySelectorAll("section.docx"), function (s) {
+        if (sectionLandscape(s)) s.classList.add("halaman-landscape");
+      });
+    }
     var ukuranTxt = ukuranPagePdf();
     var bagianUkuran = ukuranTxt.split(" ");
     var hMm = (bagianUkuran.length === 2 && /mm$/.test(bagianUkuran[1])) ? bagianUkuran[1] : "279.4mm";
     var css =
       "html,body{margin:0;padding:0;background:#fff}" +
       "@page{size:" + ukuranTxt + ";margin:0}" +
+      "@page jurnal-landscape{size:A4 landscape;margin:0}" +
       ".docx-wrapper{background:transparent!important;padding:0!important;align-items:flex-start!important}" +
       ".docx-wrapper>section.docx{box-shadow:none!important;margin:0!important;page-break-after:always;break-after:page}" +
       ".docx-wrapper>section.docx:last-child{page-break-after:auto;break-after:auto}" +
@@ -776,6 +789,11 @@
       "padding-bottom:calc(3cm - 1mm)!important;overflow:hidden!important;" +
       "break-inside:avoid!important;page-break-inside:avoid!important;box-decoration-break:clone!important;-webkit-box-decoration-break:clone!important}" +
       "section.docx>footer{position:absolute!important;left:0!important;right:0!important;bottom:1.2cm!important}" +
+      /* Section landscape (tabel jurnal): halaman A4 landscape tersendiri dan
+         kontennya dibiarkan mengalir lintas halaman landscape (bukan dikunci
+         setinggi halaman portrait) agar tabel panjang tidak terpotong;
+         padding bawah mengikuti margin section aslinya (1,8 cm). */
+      "section.docx.halaman-landscape{page:jurnal-landscape;height:auto!important;min-height:0!important;overflow:visible!important;padding-bottom:1.8cm!important}" +
       ".docx-wrapper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
     return "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"utf-8\">" +
       "<title>Perangkat Pembelajaran</title>" +
@@ -828,6 +846,7 @@
       (doc.head || doc.documentElement).appendChild(el);
       var secs = doc.querySelectorAll("section.docx");
       Array.prototype.forEach.call(secs, function (s) {
+        if (sectionLandscape(s)) return;
         var cs = view.getComputedStyle(s);
         var padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
         var availC = s.clientHeight - padT - padB;
