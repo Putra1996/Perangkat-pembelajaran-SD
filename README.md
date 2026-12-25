@@ -15,10 +15,16 @@ pelajaran, tersedia pula dokumen terpisah per kelas/mata pelajaran:
 **PROTA & PROSEM** (`output/PROTA-PROSEM_*.docx`, 58 berkas) dengan sampul,
 identitas, PROTA (termasuk rekapitulasi JP Ganjil/Genap/total tahunan), dan
 PROSEM per semester; **Jurnal Mengajar Harian Guru**
-(`output/JURNAL-MENGAJAR_*.docx`, 58 berkas) dengan satu hari satu lembar per
-pertemuan — materi, tujuan, kegiatan, kehadiran, refleksi/catatan guru,
-rangkuman harian, dan tanda tangan guru/kepala sekolah (bagian mata
-pelajaran lain hari ini disediakan untuk guru kelas); serta **Bahan Ajar &
+(`output/JURNAL-MENGAJAR_*.docx`, 58 berkas) dengan tabel landscape A4
+12 kolom (No, Hari/Tanggal, Mata Pelajaran, Materi Pokok, Tujuan
+Pembelajaran, Kegiatan Pembelajaran Pendahuluan–Inti–Penutup berprinsip
+Pembelajaran Mendalam, Model/Metode, Media dan Sumber Belajar,
+Asesmen/Penilaian, Refleksi Guru, Tindak Lanjut, Keterangan) terpisah
+per Semester 1 dan 2 — materi, TP, kegiatan, model, media, dan asesmen
+telah disiapkan dari ATP/modul ajar, sedangkan tanggal, kehadiran,
+refleksi, dan tindak lanjut diisi guru sesuai pelaksanaan nyata;
+ditutup halaman Refleksi dan Rekapitulasi Pembelajaran per semester
+serta halaman pengesahan; serta **Bahan Ajar &
 LKPD** (`output/BAHAN-AJAR-LKPD_*.docx`, 58 berkas) berisi bahan ajar per
 unit (tujuan, uraian materi, poin penting & contoh kontekstual, ilustrasi,
 rangkuman, latihan) dan LKPD per unit (identitas siswa, tujuan kegiatan,

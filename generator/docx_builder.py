@@ -9,7 +9,7 @@ from docx import Document
 from docx.shared import Pt, RGBColor, Cm, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
-from docx.enum.section import WD_SECTION
+from docx.enum.section import WD_SECTION, WD_ORIENT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
@@ -189,7 +189,7 @@ def kunci_layout_fixed(table):
 
 
 def make_table(doc, headers, rows, widths=None, header_fill=HEADER_FILL,
-               font_size=9, align_center_cols=None, zebra=True):
+               font_size=9, align_center_cols=None, zebra=True, lebar_cm=None):
     """Buat tabel dengan header ter-shading dan border grid."""
     align_center_cols = align_center_cols or []
     ncol = len(headers)
@@ -245,8 +245,11 @@ def make_table(doc, headers, rows, widths=None, header_fill=HEADER_FILL,
     # mengikuti tblGrid), sehingga tabel lebar seperti Analisis CP dan
     # PROTA tampil sempit dan tidak rapi walau proporsinya sudah didesain.
     if widths and len(widths) == ncol:
-        sec = doc.sections[0]
-        avail_cm = sec.page_width.cm - sec.left_margin.cm - sec.right_margin.cm
+        if lebar_cm:
+            avail_cm = float(lebar_cm)
+        else:
+            sec = doc.sections[0]
+            avail_cm = sec.page_width.cm - sec.left_margin.cm - sec.right_margin.cm
         total_w = float(sum(widths)) or avail_cm
         dxa = [int(round(w / total_w * avail_cm * 567)) for w in widths]
         dxa[-1] += int(round(avail_cm * 567)) - sum(dxa)
@@ -353,6 +356,8 @@ def build_identitas(doc, g):
         ["9", "Semester", "Ganjil (I) dan Genap (II)"],
         ["10", "Alokasi Waktu", f"{g['jp_per_minggu']} JP/minggu  (~{g['jp_tahun']} JP/tahun, 1 JP = 35 menit)"],
         ["11", "Jumlah Minggu Efektif", f"Ganjil {g['ganjil']} mgg, Genap {g['genap']} mgg (total {g['minggu']} mgg)"],
+        ["12", "Jabatan", str(_cfg_id.get('jabatan_guru', '') or '').strip() or "[ISI DATA: Jabatan guru]"],
+        ["13", "Pendekatan", "Pembelajaran Mendalam (Deep Learning)"],
     ]
     make_table(doc, ["No", "Unsur", "Keterangan"], rows, widths=[1, 5, 13],
                font_size=10, align_center_cols=[0])
@@ -1519,74 +1524,217 @@ def _jumlah_pertemuan(u):
     return int(m.group(1)) if m else 1
 
 
-def build_jurnal_harian(doc, g):
-    """Jurnal mengajar harian: satu hari satu lembar per pertemuan.
+def _semester_unit(u):
+    return "Genap" if "genap" in str(u.get('semester', '')).lower() else "Ganjil"
 
-    Lembar pertama setiap unit telah disiapkan (materi, tujuan, kegiatan inti
-    dari modul ajar B8); kehadiran, refleksi, rangkuman, dan tanggal/hari
-    diisi guru sesuai pelaksanaan nyata — tidak ada data yang dikarang.
-    Bagian mata pelajaran lain hari ini disediakan untuk guru kelas agar
-    seluruh mata pelajaran pada hari yang sama tercatat dalam satu tabel."""
+
+def _ulangi_header_tabel(table):
+    """Tandai baris pertama tabel sebagai header berulang antarhalaman."""
+    trPr = table.rows[0]._tr.get_or_add_trPr()
+    th = OxmlElement('w:tblHeader')
+    th.set(qn('w:val'), 'true')
+    trPr.append(th)
+
+
+def _gabung_sel(items):
+    return "; ".join(str(x).strip() for x in (items or []) if str(x or "").strip())
+
+
+def _teks_kegiatan_jurnal(u):
+    """Kegiatan 3 tahap dari modul ajar (B8) berlabel Pembelajaran Mendalam."""
+    k = u.get('kegiatan', {}) or {}
+    bagian = []
+    for label, kunci in (("Pendahuluan (Mindful)", 'pendahuluan'),
+                         ("Inti (Meaningful)", 'inti'),
+                         ("Penutup (Joyful)", 'penutup')):
+        teks = _gabung_sel(k.get(kunci))
+        if teks:
+            bagian.append(f"{label}: {teks}")
+    return "\n".join(bagian) or "[ISI DATA: kegiatan pembelajaran]"
+
+
+def _teks_model_jurnal(u):
+    """Model/metode sama dengan modul ajar unit ini pada B8."""
+    return ("Model: Pembelajaran Mendalam (Deep Learning) berbasis pengalaman nyata — peserta didik "
+            "mengalami, menerapkan, dan merefleksikan, dengan guru sebagai fasilitator. "
+            "Metode: demonstrasi, permainan/aktivitas terstruktur, diskusi, tanya jawab pemantik, "
+            f"unjuk kerja, dan penugasan LKPD (elemen {u.get('elemen', '')}).")
+
+
+def _teks_asesmen_jurnal(u, ke, jml, unit_terakhir_semester):
+    """Asesmen per pertemuan mengikuti pola modul ajar B8: diagnostik di
+    pertemuan pertama unit, formatif selama unit, sumatif pada pertemuan
+    terakhir unit penutup semester."""
+    a = u.get('asesmen', {}) or {}
+    isi = ("Formatif — Sikap: " + str(a.get('sikap', '') or '') +
+           " Keterampilan: " + str(a.get('keterampilan', '') or '') +
+           " Pengetahuan: " + str(a.get('pengetahuan', '') or '')).strip()
+    if ke == 1:
+        isi = "Diagnostik awal unit (tanya jawab pemantik & observasi awal; B11.1). " + isi
+    if ke == jml and unit_terakhir_semester:
+        isi += (" Pada pertemuan terakhir semester ini dilanjutkan sumatif akhir "
+                "semester (B11.3; rubrik B12).")
+    return isi
+
+
+def _pengesahan_jurnal_titik(doc, g):
+    """Halaman pengesahan format titik-titik (bila data sekolah belum
+    terisi): nama pejabat tidak dikarang dan tidak diisi otomatis."""
+    page_break(doc)
+    h1(doc, "HALAMAN PENGESAHAN")
+    P(doc, "Mengetahui,", size=11, space_after=2)
+    P(doc, "Kepala Sekolah", size=11, space_after=36)
+    P(doc, "(........................................)", size=11, space_after=2)
+    P(doc, "NIP. ....................................", size=11, space_after=16)
+    P(doc, "...................., .................... 20....", size=11,
+      align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=10)
+    label_guru = "Guru Kelas" if g.get('mapel') else f"Guru {g.get('mapel', 'PJOK')}"
+    P(doc, label_guru, size=11, space_after=36)
+    P(doc, "(........................................)", size=11, space_after=2)
+    P(doc, "NIP. ....................................", size=11)
+
+
+def build_jurnal_harian(doc, g):
+    """Jurnal mengajar harian guru: tabel landscape 12 kolom, terpisah
+    per semester, disusun kronologis dari ATP/TP dan modul ajar (B8--B12).
+
+    Materi pokok, tujuan pembelajaran, kegiatan (pendahuluan--inti--
+    penutup berprinsip Pembelajaran Mendalam), model/metode, media dan
+    sumber belajar, serta asesmen telah disiapkan dari dokumen
+    pendukung. Hari/tanggal, kehadiran, refleksi, dan tindak lanjut
+    adalah isian nyata guru setelah mengajar — tidak ada data yang
+    dikarang. Diakhiri halaman refleksi & rekapitulasi semester serta
+    halaman pengesahan."""
     cfg = g.get('_cfg_sekolah') or {}
-    h1(doc, "JURNAL MENGAJAR HARIAN GURU")
-    P(doc, "Satu hari satu lembar. Jurnal diisi oleh guru pada hari yang sama dengan pelaksanaan "
-           "pembelajaran sebagai administrasi mengajar harian.", italic=True, size=9)
+    h1(doc, "B. JURNAL MENGAJAR HARIAN GURU")
+    P(doc, "Jurnal disusun kronologis per semester berdasarkan Capaian Pembelajaran, ATP, TP, "
+           "PROTA–PROSEM, kalender pendidikan, dan jadwal pelajaran. Satu baris = satu pertemuan. "
+           "Hari/tanggal, kehadiran, refleksi, dan tindak lanjut diisi guru sesuai pelaksanaan "
+           "nyata setelah pembelajaran — tidak ada tanggal atau refleksi yang dikarang.",
+      italic=True, size=9)
     spacer(doc, 3)
     P(doc, "Petunjuk Pengisian:", bold=True, size=10, space_after=2)
-    bullet(doc, "Isi identitas hari/tanggal dan kehadiran sesuai kondisi nyata di kelas; jangan mengarang data yang belum diberikan.")
-    bullet(doc, "Materi, tujuan, dan kegiatan pada lembar pertama setiap unit telah disiapkan dari modul ajar (B8); sesuaikan dengan pelaksanaan nyata sebelum ditandatangani.")
-    bullet(doc, "Guru kelas mengisi bagian mata pelajaran lain pada hari yang sama sesuai jadwal (bila ada), sehingga seluruh mata pelajaran hari itu tercatat dalam satu tabel.")
-    bullet(doc, "Tuliskan rangkuman pembelajaran harian dan refleksi/catatan guru, lalu tanda tangani lembar jurnal setiap hari.")
-    spacer(doc, 6)
-    page_break(doc)
-    nama_sekolah = isi_teks("[ISI DATA: Nama Sekolah]", cfg)
-    nama_guru = isi_teks(g.get('guru_label', "[ISI DATA: Nama Lengkap Guru]"), cfg)
-    nama_kepala = isi_teks("[ISI DATA: Nama Kepala Sekolah]", cfg)
+    bullet(doc, "Isi kolom Nomor, Hari/Tanggal, dan kehadiran (kolom Keterangan) sesuai hari efektif "
+                "pembelajaran pada jadwal kelas; jangan mencatat pertemuan pada hari libur atau "
+                "hari tanpa kegiatan pembelajaran.")
+    bullet(doc, "Materi pokok, tujuan pembelajaran, kegiatan, model/metode, media dan sumber "
+                "belajar, serta asesmen telah disiapkan dari dokumen ATP/modul ajar (B8–B12); "
+                "sesuaikan dengan pelaksanaan nyata sebelum ditandatangani.")
+    bullet(doc, "Kegiatan pembelajaran dirancang dengan Pembelajaran Mendalam: Pendahuluan "
+                "berkesadaran (Mindful), Kegiatan Inti bermakna (Meaningful), dan Penutup "
+                "menggembirakan (Joyful).")
+    bullet(doc, "Setelah mengajar, tulis Refleksi Guru (ketercapaian tujuan, keaktifan peserta "
+                "didik, hambatan, dan perbaikan) dan Tindak Lanjut (remedial, pengayaan, "
+                "pendampingan, atau rencana pembelajaran berikutnya).")
+    bullet(doc, "Di akhir semester, lengkapi Rekapitulasi (pertemuan terlaksana) dan Refleksi "
+                "Semester pada bagian C, lalu tanda tangani halaman pengesahan.")
+    # ---- Bagian tabel: section landscape A4 ----
+    sec = doc.add_section(WD_SECTION.NEW_PAGE)
+    sec.orientation = WD_ORIENT.LANDSCAPE
+    sec.page_width = Cm(29.7)
+    sec.page_height = Cm(21.0)
+    sec.left_margin = sec.right_margin = Cm(1.2)
+    sec.top_margin = sec.bottom_margin = Cm(1.8)
+    h2(doc, "Tabel Jurnal Mengajar Harian — Semester 1 (Ganjil) dan Semester 2 (Genap)")
     n_siswa = len(g.get('_cfg_siswa') or [])
-    total_lembar = sum(_jumlah_pertemuan(u) for u in g['units'])
+    units = list(g['units'])
+    per_semester = {"Ganjil": [u for u in units if _semester_unit(u) == "Ganjil"],
+                    "Genap": [u for u in units if _semester_unit(u) == "Genap"]}
+    judul_kolom = ["No", "Hari/Tanggal", "Mata Pelajaran", "Materi Pokok", "Tujuan Pembelajaran",
+                   "Kegiatan Pembelajaran", "Model/Metode Pembelajaran", "Media dan Sumber Belajar",
+                   "Asesmen/Penilaian", "Refleksi Guru", "Tindak Lanjut", "Keterangan"]
+    lebar_kolom = [0.7, 2.0, 2.0, 2.6, 3.3, 5.2, 2.3, 2.1, 2.1, 2.4, 2.1, 1.8]
+    baris = []
     nomor = 0
-    for u in g['units']:
-        for ke in range(1, _jumlah_pertemuan(u) + 1):
-            nomor += 1
-            h2(doc, f"Jurnal Harian — Pertemuan ke-{nomor} • Unit {u['kode']} ({u['nama']})")
-            ident = [
-                ["Satuan Pendidikan", nama_sekolah, "Mata Pelajaran", g.get('mapel_nama', g.get('mapel', ''))],
-                ["Kelas / Fase", f"Kelas {g['kelas']} / Fase {g['fase']}", "Semester", u['semester']],
-                ["Hari / Tanggal", "[ISI DATA: hari, tanggal pelaksanaan]", "Guru", nama_guru],
-            ]
-            make_table(doc, ["", "", "", ""], ident, widths=[3, 5.5, 3, 5], font_size=9)
-            spacer(doc, 4)
-            rincian = [
-                ["Materi Pembelajaran",
-                 f"{u['nama']} (elemen {u['elemen']}; pertemuan ke-{ke} dari {u['pert']})"],
-                ["Tujuan Pembelajaran", list(u['tp'])],
-                ["Kegiatan Pembelajaran", list(u['kegiatan']['inti'][:3])],
-                ["Kehadiran Siswa", "[ISI DATA: hadir ..... / izin ..... / sakit ..... / alpa ..... dari "
-                 + (f"{n_siswa} peserta didik]" if n_siswa else "..... peserta didik]")],
-                ["Refleksi / Catatan Guru", "[ISI DATA: hal yang berjalan baik, kendala, dan tindak lanjut .....]"],
-                ["Mata Pelajaran Lain Hari Ini",
-                 "[ISI DATA: mata pelajaran — materi — tujuan — kegiatan — kehadiran (diisi guru kelas sesuai jadwal hari tersebut, bila ada)]"],
-                ["Rangkuman Pembelajaran Harian", "[ISI DATA: rangkuman pembelajaran hari ini .....]"],
-            ]
-            make_table(doc, ["Aspek", "Keterangan"], rincian, widths=[4.5, 12], font_size=9.5)
-            spacer(doc, 6)
-            ttd = [[f"Guru,\n\n\n\n{ nama_guru }", f"Mengetahui,\nKepala Sekolah\n\n\n\n{ nama_kepala }"]]
-            make_table(doc, ["", ""], ttd, widths=[8, 8], font_size=10, zebra=False)
-            if nomor < total_lembar:
-                spacer(doc, 6)
-                page_break(doc)
+    for sem in ("Ganjil", "Genap"):
+        daftar = per_semester[sem]
+        if not daftar:
+            continue
+        label_sem = "Semester 1 (Ganjil)" if sem == "Ganjil" else "Semester 2 (Genap)"
+        baris.append([label_sem] + [""] * 11)
+        for ui, u in enumerate(daftar):
+            jml = _jumlah_pertemuan(u)
+            terakhir = (ui == len(daftar) - 1)
+            for ke in range(1, jml + 1):
+                nomor += 1
+                tp_items = [f"{i}. {tp}" for i, tp in enumerate(u.get('tp', []), start=1)]
+                baris.append([
+                    str(nomor),
+                    "[ISI DATA: hari/tanggal]",
+                    g.get('mapel', 'PJOK'),
+                    f"{u['nama']} (unit {u.get('kode', '')}, pertemuan ke-{ke} dari {jml})",
+                    tp_items or "[ISI DATA: tujuan pembelajaran]",
+                    _teks_kegiatan_jurnal(u),
+                    _teks_model_jurnal(u),
+                    _gabung_sel(u.get('media')) or "[ISI DATA: media/sumber belajar]",
+                    _teks_asesmen_jurnal(u, ke, jml, terakhir),
+                    "[ISI DATA] Ketercapaian TP: ..... | Keaktifan peserta didik: ..... | "
+                    "Hambatan: ..... | Perbaikan: .....",
+                    "[ISI DATA] Remedial: ..... | Pengayaan: ..... | "
+                    "Pendampingan/rencana berikutnya: .....",
+                    "Hadir: ..... dari " + (f"{n_siswa} peserta didik" if n_siswa else "..... peserta didik"),
+                ])
+    tbl = make_table(doc, judul_kolom, baris, widths=lebar_kolom, font_size=9,
+                     lebar_cm=29.7 - 2 * 1.2, align_center_cols=[0, 1])
+    _ulangi_header_tabel(tbl)
+    for row in tbl.rows[1:]:
+        if row.cells[0].text.strip().startswith("Semester"):
+            for cell in row.cells:
+                set_cell_shading(cell, HEADER_FILL)
+            for p in row.cells[0].paragraphs:
+                for r in p.runs:
+                    r.bold = True
+                    r.font.color.rgb = WHITE
+    # ---- Kembali portrait: refleksi & rekapitulasi + pengesahan ----
+    sec2 = doc.add_section(WD_SECTION.NEW_PAGE)
+    sec2.orientation = WD_ORIENT.PORTRAIT
+    sec2.page_width = Cm(21.0)
+    sec2.page_height = Cm(29.7)
+    s0 = doc.sections[0]
+    sec2.left_margin, sec2.right_margin = s0.left_margin, s0.right_margin
+    sec2.top_margin, sec2.bottom_margin = s0.top_margin, s0.bottom_margin
+    h1(doc, "C. REFLEKSI DAN REKAPITULASI PEMBELAJARAN")
+    P(doc, "Bagian ini dilengkapi guru di akhir setiap semester berdasarkan catatan harian pada tabel "
+           "jurnal (kolom Refleksi Guru dan Tindak Lanjut).", italic=True, size=9)
+    spacer(doc, 4)
+    h2(doc, "Rekapitulasi Pelaksanaan Pembelajaran")
+    rekap = []
+    for sem, label_sem in (("Ganjil", "Semester 1 (Ganjil)"), ("Genap", "Semester 2 (Genap)")):
+        jml_sem = sum(_jumlah_pertemuan(u) for u in per_semester[sem])
+        rekap.append([label_sem, g.get('mapel', 'PJOK'), str(jml_sem), ".....",
+                      "[ISI DATA: keterangan]"])
+    make_table(doc, ["Semester", "Mata Pelajaran", "Pertemuan Direncanakan",
+                     "Pertemuan Terlaksana", "Keterangan"],
+               rekap, widths=[3.4, 3.8, 3.6, 3.4, 3.4], font_size=10,
+               align_center_cols=[2, 3])
+    for sem, label_sem in (("Ganjil", "Semester 1 (Ganjil)"), ("Genap", "Semester 2 (Genap)")):
+        if not per_semester[sem]:
+            continue
+        h2(doc, f"Refleksi {label_sem}")
+        for label in ("Ketercapaian tujuan pembelajaran semester ini",
+                      "Keaktifan dan partisipasi peserta didik",
+                      "Hambatan yang dihadapi selama pembelajaran",
+                      "Perbaikan dan tindak lanjut semester berikutnya"):
+            P(doc, f"{label}:", bold=True, size=10, space_after=1)
+            P(doc, "." * 95, size=10, space_after=8)
+    if konfigurasi_terisi(cfg):
+        build_tanda_tangan(doc, g)
+    else:
+        _pengesahan_jurnal_titik(doc, g)
 
 
 def generate_jurnal(g, CP, out_path):
-    """Dokumen terpisah JURNAL MENGAJAR HARIAN GURU per kelas/mata pelajaran.
-    Tanda tangan tersedia pada setiap lembar jurnal harian, sehingga tidak
-    ditambahkan halaman pengesahan tersendiri di akhir dokumen."""
+    """Dokumen terpisah JURNAL MENGAJAR HARIAN GURU per kelas/mata pelajaran:
+    sampul, identitas, tabel jurnal landscape 12 kolom per semester,
+    refleksi & rekapitulasi, dan halaman pengesahan di akhir dokumen."""
     cfg_sekolah = muat_konfigurasi()
     g['_cfg_sekolah'] = cfg_sekolah
     g['_cfg_siswa'] = muat_siswa()
     doc = Document()
     style_document(doc)
     sec = doc.sections[0]
+    sec.page_width = Cm(21.0)
+    sec.page_height = Cm(29.7)
     add_header(sec, isi_teks("[ISI DATA: Nama Sekolah]", cfg_sekolah) + " — JURNAL MENGAJAR " +
                g.get('mapel', "PJOK") + " Kelas " + g['kelas'])
     add_page_number_footer(sec, "Kelas " + g['kelas'], g.get('mapel', "PJOK"))

@@ -48,7 +48,7 @@ def periksa(path, stats, viol):
         if pref not in (["A", "B1", "B2"], ["A", "B1", "B2", "?"]):
             viol.append((nama, "H1-PP", f"urutan heading dokumen terpisah {pref}"))
     elif nama.startswith("JURNAL-MENGAJAR_"):
-        if pref != ["A", "?"] or len(h1) < 2 or not h1[1].startswith("JURNAL MENGAJAR HARIAN"):
+        if pref != ["A", "B", "C"] or len(h1) < 3 or "JURNAL MENGAJAR HARIAN" not in h1[1]:
             viol.append((nama, "H1-JURNAL", f"heading jurnal {pref}"))
     elif nama.startswith("BAHAN-AJAR-LKPD_"):
         if (pref != ["A", "A", "B"] or len(h1) < 3
