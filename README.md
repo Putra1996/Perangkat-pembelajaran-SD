@@ -36,13 +36,20 @@ HOTS, kolom jawaban, lembar pengamatan, refleksi + kesimpulan, serta
 lampiran penilaian/rubrik/pedoman jawaban KKTP untuk guru). Setiap
 perangkat (58) dengan
 demikian menghasilkan 4 dokumen dan folder `output/` memuat 232 berkas
-.docx. Modul ajar (B8) mengikuti sistematika Kurikulum Merdeka terintegrasi
-Pembelajaran Mendalam: informasi umum, komponen inti, langkah pembelajaran
-dalam tabel (pendahuluan–inti–penutup beserta alokasi waktu dan pengalaman
-belajar memahami/mengaplikasikan/merefleksikan), asesmen
-(diagnostik/formatif/sumatif, kisi-kisi, dan pedoman pengolahan nilai),
-diferensiasi, remedial & pengayaan, refleksi guru dan peserta didik, serta
-lampiran modul.
+.docx. Modul ajar (B8) mengikuti sistematika Informasi Umum – Komponen Inti –
+Asesmen Pembelajaran – Tindak Lanjut – Lampiran, terintegrasi Pembelajaran
+Mendalam: identitas modul lengkap (satuan pendidikan, jenjang, kelas/fase,
+mata pelajaran, materi/topik, semester, tahun ajaran, alokasi waktu,
+kurikulum, elemen CP), dasar dan ketentuan penyusunan berdasarkan CP resmi,
+kompetensi awal, karakteristik dan target peserta didik, model/metode/
+pendekatan, CP–TP–ATP, pemahaman bermakna, pertanyaan pemantik, persiapan,
+materi, media dan sarana, langkah pembelajaran dalam tabel
+(pendahuluan–inti–penutup beserta alokasi waktu dan pengalaman memahami/
+mengaplikasikan/merefleksikan), diferensiasi, refleksi guru dan peserta
+didik, asesmen (diagnostik/formatif/sumatif beserta instrumen, kunci, rubrik,
+kisi-kisi, dan pedoman pengolahan nilai), tindak lanjut (remedial,
+pengayaan, dan pendampingan), serta lampiran (bahan ajar, LKPD, media,
+instrumen evaluasi, rubrik, glosarium, daftar pustaka).
 
 CP disadur dari Keputusan Kepala BSKAP Nomor 046/H/KR/2025, kecuali
 Pendidikan Agama Islam dan Budi Pekerti yang mengikuti Keputusan Kepala

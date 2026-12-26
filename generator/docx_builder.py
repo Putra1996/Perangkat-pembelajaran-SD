@@ -683,16 +683,36 @@ def build_b8_modul(doc, g, CP=None):
     h1(doc, "B8. MODUL AJAR LENGKAP PER UNIT PEMBELAJARAN")
     cp_fase = (CP or {}).get(g['fase'], {}) if isinstance(CP, dict) else {}
     units = g['units']
+    # Dasar dan ketentuan penyusunan modul (sekali untuk seluruh unit)
+    P(doc, "Dasar dan Ketentuan Penyusunan Modul:", bold=True, size=11, space_after=2)
+    bullet(doc, "Modul disusun berdasarkan kurikulum yang berlaku dan Capaian Pembelajaran (CP) resmi "
+                "pada B1 — CP tidak diubah atau dikarang; ATP pada B3 dan TP pada B4 diturunkan darinya.")
+    bullet(doc, "Tujuan pembelajaran dirumuskan jelas dan terukur (kata kerja operasional teramati) dan "
+                "menjadi acuan materi, kegiatan, asesmen, serta KKTP.")
+    bullet(doc, "Materi dan kegiatan disesuaikan dengan tingkat perkembangan peserta didik sekolah dasar; "
+                "Pembelajaran Mendalam diterapkan: memahami (berkesadaran), mengaplikasikan (bermakna), "
+                "dan merefleksikan (menggembirakan).")
+    bullet(doc, "Pembelajaran aktif, bermakna, menyenangkan, dan berpusat pada peserta didik; seluruh "
+                "kegiatan selaras dengan tujuan pembelajaran dan dapat dilaksanakan dengan sarana yang tersedia.")
+    bullet(doc, "Data sekolah/buku yang belum tersedia ditulis [ISI DATA] untuk diisi guru; modul berfungsi "
+                "sebagai panduan pelaksanaan pembelajaran, bukan sekadar dokumen administratif.")
+    spacer(doc, 4)
     for idx_u, u in enumerate(units):
         h2(doc, f"MODUL {u['kode']} — {u['nama']} (Semester {u['semester']})")
-        # identitas modul
+        # identitas modul (sesuai master prompt: satuan, jenjang, kelas/fase,
+        # mapel, materi/topik, semester, tahun ajaran, alokasi, kurikulum)
+        _cfg_mod = g.get('_cfg_sekolah') or {}
         meta = [
-            ["Mata Pelajaran", g.get('mapel', "PJOK"), "Fase / Kelas", f"Fase {g['fase']} / Kelas {g['kelas']}"],
-            ["Elemen CP", u['elemen'], "Alokasi Waktu", f"{u['jp']} JP ({u['pert']})"],
-            ["Minggu Ke-", f"{u['wk'][0]}–{u['wk'][1]}", "Semester", u['semester']],
+            ["Satuan Pendidikan", _cfg_mod.get('nama_sekolah') or "[ISI DATA]", "Jenjang", g.get('jenjang', "SD")],
+            ["Mata Pelajaran", g.get('mapel', "PJOK"), "Kelas / Fase", f"Kelas {g['kelas']} / Fase {g['fase']}"],
+            ["Materi / Topik", f"{u['kode']} — {u['nama']}", "Semester", u['semester']],
+            ["Tahun Ajaran", "2026/2027", "Alokasi Waktu", f"{u['jp']} JP ({u['pert']})"],
+            ["Kurikulum", "Kurikulum Merdeka", "Elemen CP", u['elemen']],
+            ["Minggu Ke-", f"{u['wk'][0]}–{u['wk'][1]}", "Nama Guru", _cfg_mod.get('nama_guru') or "[ISI DATA]"],
         ]
         make_table(doc, ["", "", "", ""], meta, widths=[3, 5, 3, 5], font_size=9, zebra=True)
         spacer(doc, 3)
+        P(doc, "Informasi Umum:", bold=True, size=11, space_after=2)
         # kompetensi awal
         P(doc, "Kompetensi Awal Peserta Didik:", bold=True, size=10, space_after=2)
         if idx_u > 0:
@@ -731,6 +751,7 @@ def build_b8_modul(doc, g, CP=None):
         P(doc, f"Metode yang digunakan pada unit ini antara lain demonstrasi, permainan/aktivitas terstruktur, "
                f"diskusi, tanya jawab pemantik, unjuk kerja, dan penugasan LKPD, disesuaikan dengan elemen {u['elemen']}.", size=10)
         spacer(doc, 2)
+        P(doc, "Komponen Inti:", bold=True, size=11, space_after=2)
         # CP elemen unit ini
         P(doc, f"Capaian Pembelajaran Elemen {u['elemen']}:", bold=True, size=10, space_after=2)
         P(doc, cp_fase.get(u['elemen'], "Rumusan CP elemen ini tercantum pada B1."), size=10)
@@ -804,6 +825,7 @@ def build_b8_modul(doc, g, CP=None):
         make_table(doc, ["Tahap & Alokasi Waktu", "Kegiatan Pembelajaran", "Pengalaman Belajar Mendalam"],
                    langkah, widths=[3.5, 9, 4], font_size=9)
         spacer(doc, 3)
+        P(doc, "Asesmen Pembelajaran:", bold=True, size=11, space_after=2)
         # Asesmen modul (diagnostik, formatif, sumatif + kisi-kisi + pedoman)
         P(doc, "Asesmen Modul:", bold=True, size=10, space_after=2)
         P(doc, "• Diagnostik: di awal unit, guru mengecek kompetensi awal melalui pertanyaan pemantik dan observasi singkat "
@@ -838,10 +860,12 @@ def build_b8_modul(doc, g, CP=None):
         bullet(doc, "Berdasarkan minat: peserta didik memilih bentuk produk (gerak, gambar, tulisan, atau proyek mini) sesuai minatnya.")
         bullet(doc, "Berdasarkan profil belajar: setiap pertemuan memadukan aktivitas gerak, visual, lisan, dan tulisan sehingga semua gaya belajar terlayani.")
         spacer(doc, 2)
-        # remedial dan pengayaan tindak lanjut asesmen
-        P(doc, "Remedial dan Pengayaan:", bold=True, size=10, space_after=2)
+        P(doc, "Tindak Lanjut:", bold=True, size=11, space_after=2)
+        # remedial, pengayaan, dan pendampingan tindak lanjut asesmen
+        P(doc, "Remedial, Pengayaan, dan Pendampingan:", bold=True, size=10, space_after=2)
         bullet(doc, "Remedial: peserta didik yang belum tuntas mengulang aktivitas inti dengan pendampingan bertahap (contoh, gambar, tutor sebaya), kemudian mengikuti asesmen formatif ulang. Program rinci pada B13.")
         bullet(doc, "Pengayaan: peserta didik yang sudah tuntas mendapat tantangan/proyek mini aplikasi konsep dan kesempatan menjadi tutor sebaya. Program rinci pada B13.")
+        bullet(doc, "Pendampingan: peserta didik yang memerlukan dukungan khusus didampingi guru dan/atau tutor sebaya sesuai hasil asesmen diagnostik; perkembangan pendampingan dicatat guru pada B14/B15; orang tua/wali dilibatkan bila diperlukan.")
         spacer(doc, 2)
         # refleksi peserta didik
         P(doc, "Refleksi Peserta Didik:", bold=True, size=10, space_after=2)
@@ -856,11 +880,13 @@ def build_b8_modul(doc, g, CP=None):
         numbered(doc, "Penyesuaian apa pada diferensiasi dan asesmen untuk pertemuan/unit berikutnya?", 3)
         numbered(doc, "Apa tindak lanjut remedial/pengayaan yang direncanakan berdasarkan hasil asesmen unit ini?", 4)
         spacer(doc, 2)
+        P(doc, "Lampiran:", bold=True, size=11, space_after=2)
         # lampiran modul
         P(doc, "Lampiran Modul:", bold=True, size=10, space_after=2)
         bullet(doc, "Bahan ajar unit ini tercantum pada B9; LKPD siap pakai pada B10.")
-        bullet(doc, "Instrumen asesmen, soal, dan kunci jawaban pada B11; rubrik penilaian pada B12.")
-        bullet(doc, "Glosarium dan daftar pustaka pada B16.")
+        bullet(doc, "Media pembelajaran unit ini: daftar media, alat, dan sumber belajar pada bagian Media di atas, dilengkapi B9.")
+        bullet(doc, "Instrumen evaluasi (asesmen diagnostik, formatif, dan sumatif), soal, dan kunci jawaban pada B11; rubrik penilaian pada B12.")
+        bullet(doc, "Glosarium dan daftar pustaka/referensi pada B16.")
         spacer(doc, 6)
         page_break(doc)
 
