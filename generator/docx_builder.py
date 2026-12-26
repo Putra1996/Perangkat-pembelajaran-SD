@@ -62,6 +62,10 @@ def set_cell_margins(cell, top=40, bottom=40, left=80, right=80):
 
 
 def style_document(doc):
+    # Kertas A4 untuk seluruh dokumen
+    _sec0 = doc.sections[0]
+    _sec0.page_width = Cm(21.0)
+    _sec0.page_height = Cm(29.7)
     # Font default Times New Roman 11
     style = doc.styles['Normal']
     style.font.name = 'Times New Roman'
@@ -561,13 +565,11 @@ def build_b4_kktp(doc, g):
            "berbasis deskripsi (skala 1–4).", italic=True, size=9)
     spacer(doc, 4)
     rows = []
-    n = 0
     for u in g['units']:
-        for tp in u['tp']:
-            n += 1
+        for i_tp, tp in enumerate(u['tp'], start=1):
             inds = make_indicators(tp)
             rows.append([
-                f"TP {u['kode']}.{n}",
+                f"TP {u['kode']}.{i_tp}",
                 tp,
                 "  • " + "\n  • ".join(inds),
                 "70",
@@ -916,59 +918,250 @@ def build_b9_bahan(doc, g, judul="B9. BAHAN AJAR DAN MEDIA PEMBELAJARAN"):
 
 
 # ===================== B10. LKPD per unit =====================
+def _bersihkan_pemantik(item):
+    """Item pendahuluan -> pertanyaan pemantik bersih untuk LKPD."""
+    t = str(item or "").strip()
+    t = re.sub(r"^Tanya jawab[^:]*:\s*", "", t)
+    t = re.sub(r"\s*\((Mindful|Meaningful|Joyful)\)\.?\s*$", "", t)
+    return t.strip()
+
+
+def _pertanyaan_pemantik(u):
+    """Pertanyaan pemantik dari kegiatan pendahuluan unit (tanya jawab);
+    cadangan generik dari nama materi bila tidak ada butir tanya jawab."""
+    k = u.get('kegiatan', {}) or {}
+    hasil = []
+    for item in k.get('pendahuluan', []) or []:
+        if "tanya jawab" in str(item).lower():
+            bersih = _bersihkan_pemantik(item)
+            if bersih:
+                hasil.append(bersih)
+    if not hasil:
+        hasil = [
+            f"Apa yang sudah kamu ketahui tentang {u['nama']}?",
+            "Di mana kamu pernah melihat atau mengalami materi ini dalam kehidupan sehari-hari di rumah atau di sekolah?",
+        ]
+    return hasil[:3]
+
+
+def _baris_pengamatan(u):
+    """Normalisasi lembar pengamatan menjadi baris [No, Aspek, Keterangan].
+
+    Data sumber tidak seragam: sebagian perangkat memakai tupel
+    (aspek, kriteria), sebagian sudah [nomor, aspek, deskripsi]."""
+    rows = []
+    mentah = (u.get('lkpd', {}) or {}).get('pengamatan', []) or []
+    for i, x in enumerate(mentah, start=1):
+        if isinstance(x, (list, tuple)):
+            if len(x) >= 3:
+                rows.append([str(x[0]).strip() or str(i), str(x[1]), str(x[2])])
+            elif len(x) == 2:
+                rows.append([str(i), f"{x[0]}: {x[1]}", ""])
+            elif len(x) == 1:
+                rows.append([str(i), str(x[0]), ""])
+        else:
+            rows.append([str(i), str(x), ""])
+    return rows or [["1", "[ISI DATA: aspek yang diamati]", ""]]
+
+
+def _teks_materi_unit(g, u):
+    """Materi singkat LKPD: uraian, poin penting, dan catatan ilustrasi
+    disusun dari data unit yang sama dengan bahan ajar B9."""
+    skill = str(u.get('skill', '') or '').strip()
+    media_teks = ", ".join(u.get('media') or []) or "[ISI DATA: media/alat yang dipakai]"
+    para = [f"Materi \u201c{u['nama']}\u201d merupakan bagian dari elemen {u['elemen']} pada fase {g['fase']}. "
+            f"Materi ini dipelajari pada semester {u['semester']} dengan alokasi {u['jp']} JP ({u['pert']}). "
+            "Melalui materi ini peserta didik diarahkan mencapai capaian pembelajaran pada B1 "
+            "melalui tujuan pembelajaran di atas, dengan bahasa yang sederhana dan contoh yang dekat "
+            "dengan kehidupan sehari-hari."]
+    if skill:
+        para.append(f"Secara sederhana, materi ini membahas {skill}. Pemahaman dibangun bertahap: "
+                    "peserta didik mengamati contoh, mencoba langsung, lalu menyimpulkan bersama guru.")
+    poin = [f"Pengertian dan contoh {u['nama']} dalam kehidupan sehari-hari (elemen {u['elemen']}).",
+            "Alat, media, dan contoh yang digunakan dalam pembelajaran: " + media_teks + ".",
+            "Konsep kunci dirangkum bersama di akhir pembelajaran dan dicatat peserta didik pada LKPD."]
+    ilustrasi = ("Guru menunjukkan ilustrasi, gambar, kartu, atau media nyata yang relevan "
+                 f"({media_teks}) agar konsep mudah dipahami peserta didik. "
+                 "[ISI DATA: tambahkan ilustrasi/gambar dari buku ajar atau buatan guru yang dipakai sekolah].")
+    return para, poin, ilustrasi
+
+
 def build_b10_lkpd(doc, g, judul="B10. LEMBAR KERJA PESERTA DIDIK (LKPD) PER UNIT"):
-    """LKPD per unit: identitas siswa, tujuan kegiatan, petunjuk, aktivitas/tugas,
-    pertanyaan pemahaman & penerapan, kolom jawaban/ruang pengerjaan, lembar
-    pengamatan, dan refleksi pembelajaran peserta didik."""
+    """LKPD per unit berbasis Pembelajaran Mendalam (Deep Learning):
+    sampul/judul, identitas lengkap, petunjuk, tujuan, materi singkat +
+    ilustrasi, pertanyaan pemantik, kegiatan Memahami (Mindful) --
+    Mengaplikasikan (Meaningful) -- Merefleksikan (Joyful) dengan
+    aktivitas individu/kelompok, permasalahan kontekstual, latihan
+    bertingkat dan tantangan HOTS, kolom jawaban, lembar pengamatan,
+    refleksi + kesimpulan, serta lampiran penilaian/rubrik/kunci
+    untuk guru. Identitas peserta didik dan tanggal sengaja dikosongkan
+    untuk diisi saat dibagikan; materi tidak keluar dari TP unit."""
+    cfg = g.get('_cfg_sekolah') or {}
     h1(doc, judul)
+    P(doc, "LKPD berikut disusun per unit berdasarkan Capaian Pembelajaran dan Tujuan Pembelajaran "
+           "dengan pengalaman belajar Pembelajaran Mendalam: Memahami (berkesadaran), Mengaplikasikan "
+           "(bermakna), dan Merefleksikan (menggembirakan). Bagian F di akhir setiap LKPD berisi "
+           "penilaian, rubrik, dan pedoman jawaban untuk guru dan tidak ikut dibagikan kepada "
+           "peserta didik.", italic=True, size=9)
+    spacer(doc, 3)
+    nama_sekolah = str(cfg.get('nama_sekolah', '') or '').strip() or "[ISI DATA: nama satuan pendidikan]"
+    nama_guru_cfg = str(cfg.get('nama_guru', '') or '').strip() or "[ISI DATA: nama guru]"
     for u in g['units']:
         h2(doc, f"LKPD {u['kode']} — {u['nama']}")
-        # identitas siswa (diisi peserta didik saat LKPD dibagikan)
-        make_table(doc, ["Nama Siswa", "Nomor Absen", "Kelas"],
-                   [["[ISI DATA: nama siswa]", "", f"{g['kelas']}"]],
-                   widths=[8, 4, 4], font_size=10)
-        spacer(doc, 3)
+        # sampul/judul LKPD
+        P(doc, "LEMBAR KERJA PESERTA DIDIK (LKPD)", bold=True, size=15,
+          align=WD_ALIGN_PARAGRAPH.CENTER, color=NAVY, space_after=2)
+        P(doc, f"{g.get('mapel', 'Mata pelajaran')} — {u['nama']}", bold=True, size=12,
+          align=WD_ALIGN_PARAGRAPH.CENTER, color=NAVY, space_after=2)
+        P(doc, f"Kelas {g['kelas']} (Fase {g['fase']}) • Semester {u['semester']} • Alokasi {u['jp']} JP ({u['pert']})",
+          italic=True, size=10, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=4)
+        # identitas LKPD lengkap (diisi peserta didik/guru saat dibagikan)
         ident = [
-            ["Mata Pelajaran", g.get('mapel', "PJOK"), "Kelas/Semester", f"Kelas {g['kelas']} / {u['semester']}"],
-            ["Elemen", u['elemen'], "Alokasi", f"{u['jp']} JP"],
-            ["Petunjuk", u['lkpd']['petunjuk'], ""],
+            ["1", "Satuan Pendidikan", nama_sekolah],
+            ["2", "Jenjang Pendidikan", "Sekolah Dasar (SD)"],
+            ["3", "Kelas / Fase", f"Kelas {g['kelas']} / Fase {g['fase']}"],
+            ["4", "Semester", str(u['semester'])],
+            ["5", "Mata Pelajaran", g.get('mapel', "PJOK")],
+            ["6", "Materi Pembelajaran", f"{u['nama']} (elemen {u['elemen']})"],
+            ["7", "Alokasi Waktu", f"{u['jp']} JP ({u['pert']})"],
+            ["8", "Nama Guru", nama_guru_cfg],
+            ["9", "Nama Peserta Didik", "[ISI DATA: nama peserta didik]"],
+            ["10", "Hari / Tanggal", "[ISI DATA: hari/tanggal pelaksanaan]"],
         ]
-        make_table(doc, ["", "", "", ""], ident, widths=[3, 5, 3, 5], font_size=9)
+        make_table(doc, ["No", "Komponen", "Keterangan"], ident,
+                   widths=[1, 5, 10], font_size=10, align_center_cols=[0])
+        if g.get('profil'):
+            P(doc, "Profil Pelajar Pancasila yang dikembangkan: " + ", ".join(g['profil']),
+              italic=True, size=9, space_after=2)
         spacer(doc, 3)
-        P(doc, "Tujuan Kegiatan:", bold=True, size=10, space_after=2)
+        # petunjuk penggunaan
+        P(doc, "Petunjuk Penggunaan LKPD:", bold=True, size=10, space_after=2)
+        petunjuk_unit = str((u.get('lkpd', {}) or {}).get('petunjuk', '') or '').strip()
+        if petunjuk_unit:
+            bullet(doc, petunjuk_unit)
+        bullet(doc, "Kerjakan setiap bagian secara individu atau berkelompok sesuai instruksi pada bagian tersebut.")
+        bullet(doc, "Siapkan alat tulis dan media yang disebutkan. Baca setiap instruksi dengan saksama sebelum mulai bekerja.")
+        bullet(doc, "Bila menemui kesulitan, tanyakan kepada guru atau diskusikan dengan teman sekelompokmu.")
+        bullet(doc, "Kumpulkan LKPD kepada guru sesuai batas waktu yang disampaikan.")
+        spacer(doc, 2)
+        # tujuan pembelajaran
+        P(doc, "Tujuan Pembelajaran:", bold=True, size=10, space_after=2)
         for tp in u['tp']:
             bullet(doc, tp)
         spacer(doc, 2)
-        P(doc, "A. Tugas / Kegiatan (dikerjakan individu atau berpasangan/kelompok):", bold=True, size=10, space_after=2)
-        for i, t in enumerate(u['lkpd']['tugas'], start=1):
-            numbered(doc, t, i)
-        spacer(doc, 3)
-        P(doc, "B. Pertanyaan Pemahaman dan Penerapan:", bold=True, size=10, space_after=2)
-        pertanyaan = [
+        # materi singkat + ilustrasi
+        P(doc, "Materi Singkat:", bold=True, size=10, space_after=2)
+        para_materi, poin_materi, ilustrasi = _teks_materi_unit(g, u)
+        for par in para_materi:
+            P(doc, par, size=10)
+        P(doc, "Poin-Poin Penting:", bold=True, size=10, space_after=2)
+        for poin in poin_materi:
+            bullet(doc, poin)
+        P(doc, ilustrasi, size=10)
+        spacer(doc, 2)
+        # pertanyaan pemantik
+        P(doc, "Pertanyaan Pemantik:", bold=True, size=10, space_after=2)
+        P(doc, "Pikirkan dan diskusikan dengan teman sebangkumu sebelum menjawab.", italic=True, size=9)
+        for i, q in enumerate(_pertanyaan_pemantik(u), start=1):
+            numbered(doc, q, i)
+        spacer(doc, 2)
+        # A. Memahami (Mindful)
+        P(doc, "A. Memahami — Berkesadaran (Mindful):", bold=True, size=11, space_after=2)
+        h3(doc, "A1. Kompetensi Awal:")
+        P(doc, f"Sebelum pembelajaran, tuliskan hal-hal yang sudah kamu ketahui tentang {u['nama']}.", size=10)
+        P(doc, "_" * 72, size=10, space_after=1)
+        P(doc, "_" * 72, size=10, space_after=3)
+        h3(doc, "A2. Pemahaman:")
+        for i, t in enumerate([
             "Pemahaman: Tuliskan dengan bahasamu sendiri materi yang kamu pelajari hari ini.",
             "Pemahaman: Sebutkan hal penting yang kamu ingat dari kegiatan hari ini.",
-            "Penerapan: Berikan satu contoh penerapan materi ini dalam kehidupan sehari-hari.",
-            "Penerapan: Tuliskan satu pertanyaan yang masih ingin kamu tanyakan kepada guru tentang materi ini.",
-        ]
-        for i, t in enumerate(pertanyaan, start=1):
+        ], start=1):
             numbered(doc, t, i)
         spacer(doc, 3)
-        P(doc, "C. Kolom Jawaban / Ruang Pengerjaan:", bold=True, size=10, space_after=2)
-        garis = ["_" * 50] * 5
-        rows_jawaban = [[str(i), list(garis)] for i in range(1, 5)]
-        make_table(doc, ["No", "Jawaban / Ruang Pengerjaan"], rows_jawaban,
-                   widths=[1.5, 14.5], font_size=10, align_center_cols=[0])
+        # B. Mengaplikasikan (Meaningful)
+        P(doc, "B. Mengaplikasikan — Bermakna (Meaningful):", bold=True, size=11, space_after=2)
+        h3(doc, "B1. Aktivitas Individu:")
+        tugas = list((u.get('lkpd', {}) or {}).get('tugas', []) or [])
+        for i, t in enumerate(tugas, start=1):
+            numbered(doc, t, i)
+        if not tugas:
+            bullet(doc, "Kerjakan kegiatan inti pada modul ajar unit ini bersama guru, lalu catat hasilnya pada kolom jawaban.")
+        spacer(doc, 2)
+        h3(doc, "B2. Aktivitas Kelompok:")
+        seed = tugas[0] if tugas else "tugas utama unit ini"
+        bullet(doc, f"Dalam kelompok, diskusikan dan selesaikan bersama: {seed}")
+        bullet(doc, "Bagi peran dalam kelompok (misalnya pencatat dan pelapor), lalu sampaikan hasil diskusi di depan kelas.")
+        bullet(doc, "Gunakan media dan alat yang tersedia di kelas serta lingkungan sekitarmu sebagai sumber belajar.")
+        spacer(doc, 2)
+        h3(doc, "B3. Permasalahan Kontekstual:")
+        for i, t in enumerate([
+            "Penerapan: Berikan satu contoh penerapan materi ini dalam kehidupan sehari-hari di rumah atau di sekolahmu.",
+            "Penerapan: Tuliskan satu pertanyaan yang masih ingin kamu tanyakan kepada guru tentang materi ini.",
+        ], start=1):
+            numbered(doc, t, i)
+        spacer(doc, 2)
+        h3(doc, "B4. Latihan Bertingkat:")
+        bullet(doc, "Tingkat 1 (Dasar): Tuliskan pengertian materi ini dengan bahasamu sendiri, lalu sebutkan dua contohnya dari Materi Singkat.")
+        bullet(doc, "Tingkat 2 (Pemahaman): Terapkan materi ini pada satu situasi sederhana di kelas atau di rumah, lalu ceritakan hasilnya.")
+        bullet(doc, "Tingkat 3 (Penerapan): Rancang satu contoh penerapan baru materi ini yang berbeda dari contoh pada Materi Singkat, dan jelaskan cara melakukannya.")
+        spacer(doc, 2)
+        h3(doc, "B5. Tantangan HOTS:")
+        bullet(doc, f"Tantangan kreatif: buatlah satu karya, cara, atau penyelesaian masalah baru menggunakan materi "
+                    f"{u['nama']} untuk membantu orang-orang di sekitarmu. Jelaskan ide dan alasanmu.")
+        bullet(doc, "Tantangan ini dapat dikerjakan secara individu atau berkelompok sesuai arahan guru.")
         spacer(doc, 3)
-        P(doc, "D. Lembar Pengamatan (diisi guru/mitra belajar):", bold=True, size=10, space_after=2)
-        obs = [list(x) for x in u['lkpd']['pengamatan']]
-        make_table(doc, ["No", "Aspek yang Diamati", "Ya / Tidak / Deskripsi"], obs,
-                   widths=[1, 9, 6], font_size=9, align_center_cols=[0])
-        spacer(doc, 3)
-        P(doc, "E. Refleksi Pembelajaran:", bold=True, size=10, space_after=2)
+        # C. Merefleksikan (Joyful)
+        P(doc, "C. Merefleksikan — Menggembirakan (Joyful):", bold=True, size=11, space_after=2)
+        h3(doc, "C1. Refleksi Pembelajaran:")
         bullet(doc, "Hari ini aku belajar tentang ....")
         bullet(doc, "Bagian yang paling menyenangkan bagiku adalah ....")
         bullet(doc, "Hal yang masih sulit bagiku adalah ....")
         bullet(doc, "Aku akan berlatih lagi di rumah dengan cara ....")
+        spacer(doc, 2)
+        h3(doc, "C2. Kesimpulan Pembelajaran:")
+        bullet(doc, "Kesimpulan: materi ini penting karena ....")
+        bullet(doc, "Satu hal yang masih ingin kulajari lebih lanjut tentang materi ini adalah ....")
+        spacer(doc, 3)
+        # D. Kolom jawaban
+        P(doc, "D. Kolom Jawaban / Ruang Pengerjaan:", bold=True, size=10, space_after=2)
+        garis = ["_" * 50] * 4
+        rows_jawaban = [[str(i), list(garis)] for i in range(1, 7)]
+        make_table(doc, ["No", "Jawaban / Ruang Pengerjaan"], rows_jawaban,
+                   widths=[1.5, 14.5], font_size=10, align_center_cols=[0])
+        spacer(doc, 3)
+        # E. Lembar pengamatan
+        P(doc, "E. Lembar Pengamatan (diisi guru/mitra belajar):", bold=True, size=10, space_after=2)
+        make_table(doc, ["No", "Aspek yang Diamati", "Ya / Tidak / Deskripsi"], _baris_pengamatan(u),
+                   widths=[1, 9, 6], font_size=9, align_center_cols=[0])
+        spacer(doc, 3)
+        # F. Penilaian untuk guru (tidak dibagikan ke peserta didik)
+        P(doc, "F. Penilaian, Rubrik, dan Kunci untuk Guru:", bold=True, size=11, space_after=2)
+        P(doc, "Bagian ini untuk guru dan tidak ikut dibagikan kepada peserta didik.", italic=True, size=9)
+        a = u.get('asesmen', {}) or {}
+        make_table(doc, ["Aspek Penilaian", "Indikator Penilaian pada Unit Ini", "Acuan"],
+                   [["Pengetahuan", str(a.get('pengetahuan', '') or "[ISI DATA: indikator pengetahuan]"), "B11.2 & B12"],
+                    ["Keterampilan", str(a.get('keterampilan', '') or "[ISI DATA: indikator keterampilan]"), "B11.2 & B12"],
+                    ["Sikap / Proses Belajar", str(a.get('sikap', '') or "[ISI DATA: indikator sikap]"), "B12.1 (observasi)"]],
+                   widths=[3.6, 9.4, 3], font_size=9)
+        spacer(doc, 2)
+        P(doc, "Pedoman Penskoran dan Kunci:", bold=True, size=10, space_after=2)
+        if g.get('kokurikuler'):
+            bullet(doc, "Hasil dinilai secara deskriptif dengan skala BB–MB–BSH–SB sesuai rubrik B12 dan tidak dikonversi ke KKM intrakurikuler.")
+        else:
+            bullet(doc, "Nilai akhir = (skor perolehan ÷ skor maksimal) × 100. Ketuntasan mengacu pada KKM 70 dan kriteria pada KKTP di bawah (B4).")
+            bullet(doc, "Capaian juga dilaporkan dalam skala 1–4: 4 = Mandiri & tepat, 3 = Terbimbing, 2 = Mulai berkembang, 1 = Perlu bimbingan (rubrik B12).")
+        bullet(doc, "Kunci/pedoman jawaban: jawaban atas tugas, latihan bertingkat, dan tantangan bersifat terbuka sepanjang "
+                    "memenuhi indikator Tujuan Pembelajaran terkait; nilai dari ketercapaian indikator tersebut, "
+                    "bukan dari satu jawaban tunggal. Acuan butir pengetahuan unit ini: " + str(a.get('pengetahuan', '') or "[ISI DATA: acuan jawaban]"))
+        spacer(doc, 2)
+        P(doc, "Kriteria Ketercapaian Tujuan Pembelajaran (KKTP) Unit Ini:", bold=True, size=10, space_after=2)
+        kktp_rows = []
+        for i_tp, tp in enumerate(u['tp'], start=1):
+            kktp_rows.append([f"TP{u['kode']}.{i_tp}", tp,
+                              ["• " + ind for ind in make_indicators(tp)],
+                              "Deskriptif (BB–SB)" if g.get('kokurikuler') else "70"])
+        make_table(doc, ["Kode TP", "Tujuan Pembelajaran", "Indikator", "KKTP"],
+                   kktp_rows, widths=[1.8, 6.2, 5.5, 2.5], font_size=9)
         spacer(doc, 6)
         page_break(doc)
 
@@ -1176,11 +1369,9 @@ def build_b15_rekap(doc, g):
            "Skala 1–4 atau nilai akhir 0–100.", italic=True, size=9)
     spacer(doc, 3)
     tp_codes = []
-    n = 0
     for u in g['units']:
-        for _ in u['tp']:
-            n += 1
-            tp_codes.append(f"TP{u['kode']}.{n}")
+        for i_tp, _ in enumerate(u['tp'], start=1):
+            tp_codes.append(f"TP{u['kode']}.{i_tp}")
     header = ["No", "Nama Peserta Didik"] + tp_codes + ["Rata-rata", "Ket."]
     siswa = g.get('_cfg_siswa') or []
     if siswa:

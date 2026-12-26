@@ -27,9 +27,14 @@ ditutup halaman Refleksi dan Rekapitulasi Pembelajaran per semester
 serta halaman pengesahan; serta **Bahan Ajar &
 LKPD** (`output/BAHAN-AJAR-LKPD_*.docx`, 58 berkas) berisi bahan ajar per
 unit (tujuan, uraian materi, poin penting & contoh kontekstual, ilustrasi,
-rangkuman, latihan) dan LKPD per unit (identitas siswa, tujuan kegiatan,
-petunjuk, aktivitas, pertanyaan pemahaman/penerapan, kolom jawaban/ruang
-pengerjaan, lembar pengamatan, dan refleksi). Setiap perangkat (58) dengan
+rangkuman, latihan) dan LKPD per unit berbasis Pembelajaran Mendalam
+(identitas lengkap satuan-jenjang-kelas-semester-mapel-materi-alokasi-guru-
+siswa-tanggal, petunjuk, tujuan, materi singkat + ilustrasi, pertanyaan
+pemantik, kegiatan Memahami–Mengaplikasikan–Merefleksikan dengan aktivitas
+individu/kelompok, permasalahan kontekstual, latihan bertingkat, tantangan
+HOTS, kolom jawaban, lembar pengamatan, refleksi + kesimpulan, serta
+lampiran penilaian/rubrik/pedoman jawaban KKTP untuk guru). Setiap
+perangkat (58) dengan
 demikian menghasilkan 4 dokumen dan folder `output/` memuat 232 berkas
 .docx. Modul ajar (B8) mengikuti sistematika Kurikulum Merdeka terintegrasi
 Pembelajaran Mendalam: informasi umum, komponen inti, langkah pembelajaran
